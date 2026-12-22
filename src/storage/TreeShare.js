@@ -140,7 +140,7 @@ export async function createTreeShare({ greeting, blessing, themeId, photos = []
       await request({ action: 'upload', ...auth, fileId: file.fileId, dataUrl });
       uploaded.add(file.fileId);
     }
-    onProgress('正在发布圣诞树…');
+    onProgress('正在发布婚礼祝福…');
     const { shareId } = await request({ action: 'finish', ...auth });
     storage.removeItem(draftKey);
     return shareId;

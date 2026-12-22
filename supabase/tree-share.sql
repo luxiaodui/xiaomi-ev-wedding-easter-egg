@@ -1,4 +1,4 @@
--- 星河圣诞树匿名二维码分享：独立表、私有 Storage 桶与事务 RPC
+-- 星河囍字婚礼匿名二维码分享：独立表、私有 Storage 桶与事务 RPC
 -- 与其他项目完全隔离，使用 tree_share_* / tree_shares / tree-share-photos。
 begin;
 
@@ -486,8 +486,8 @@ begin
           select jsonb_build_object(
             'shareId', share_id,
             'kind', 'published',
-            'greeting', coalesce(snapshot->>'greeting', 'Merry Christmas'),
-            'themeId', coalesce(snapshot->>'themeId', 'pinkGold'),
+            'greeting', coalesce(snapshot->>'greeting', '新婚快乐'),
+            'themeId', coalesce(snapshot->>'themeId', 'weddingRed'),
             'photoCount', coalesce(jsonb_array_length(snapshot->'photos'), 0),
             'updatedAt', updated_at
           ) v
@@ -496,8 +496,8 @@ begin
           select jsonb_build_object(
             'shareId', share_id,
             'kind', 'draft',
-            'greeting', coalesce(manifest->>'greeting', 'Merry Christmas'),
-            'themeId', coalesce(manifest->>'themeId', 'pinkGold'),
+            'greeting', coalesce(manifest->>'greeting', '新婚快乐'),
+            'themeId', coalesce(manifest->>'themeId', 'weddingRed'),
             'photoCount', coalesce(jsonb_array_length(manifest->'photos'), 0),
             'updatedAt', last_active
           )

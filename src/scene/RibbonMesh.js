@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { helixPoint, ribbonWidth } from './TreeParticles.js';
+
+const HALO_CENTER_Y = 5.15;
+const HALO_RADII = [5.35, 5.85];
 
 const RIBBON_VS = /* glsl */ `
 uniform float u_time;
@@ -45,17 +47,17 @@ void main() {
   float fadeScatter = 1.0 - smoothstep(0.0, 0.48, u_scatter);
   if (fadeScatter <= 0.001) discard;
 
-  float ribbonFront = smoothstep(0.14, 0.78, u_intro);
-  float reveal = 1.0 - smoothstep(ribbonFront - 0.06, ribbonFront + 0.01, v_progress);
+  float haloFront = smoothstep(0.14, 0.78, u_intro);
+  float reveal = 1.0 - smoothstep(haloFront - 0.06, haloFront + 0.01, v_progress);
   if (reveal <= 0.001) discard;
 
   float center = pow(max(0.0, 1.0 - abs(v_edge)), 0.80);
   float shimmer = 0.84 + 0.16 * sin(v_progress * 200.0 - u_time * 1.6);
-  float envelope = smoothstep(0.0, 0.018, v_progress) * (1.0 - smoothstep(0.97, 1.0, v_progress));
   float depth = 0.48 + 0.52 * smoothstep(-0.65, 0.65, v_facing);
 
-  float leadGlow = exp(-pow((v_progress - ribbonFront) * 18.0, 2.0)) * (1.0 - smoothstep(0.74, 0.86, u_intro));
+  float leadGlow = exp(-pow((v_progress - haloFront) * 18.0, 2.0)) * (1.0 - smoothstep(0.74, 0.86, u_intro));
 
+  // 两道流光沿金色光环循环追逐
   float c1 = fract(u_time * 0.155);
   float c2 = fract(u_time * 0.155 + 0.5);
   float d1 = v_progress - c1;
@@ -66,9 +68,9 @@ void main() {
   if (d2 > 0.5) d2 -= 1.0; else if (d2 < -0.5) d2 += 1.0;
   float comet2 = exp(-pow(d2 * (d2 > 0.0 ? 34.0 : 11.5), 2.0)) * 0.72;
 
-  float comet = (comet1 + comet2) * smoothstep(0.85, 1.0, u_intro) * fadeScatter * envelope;
+  float comet = (comet1 + comet2) * smoothstep(0.85, 1.0, u_intro) * fadeScatter;
 
-  float intensity = 0.048 * center * shimmer * envelope * fadeScatter * reveal;
+  float intensity = 0.075 * center * shimmer * fadeScatter * reveal;
   vec3 col = u_ribbonColor * depth * intensity
            + u_ribbonColor * leadGlow * center * 0.18
            + (u_ribbonColor * 0.16 + vec3(0.08, 0.07, 0.05)) * comet * center * depth;
@@ -110,20 +112,20 @@ export class RibbonMesh {
     const progresses = [];
     const indices = [];
 
-    for (let track = 0; track < 2; track++) {
+    for (let track = 0; track < HALO_RADII.length; track++) {
       const offset = positions.length / 3;
-      const shift = track * Math.PI;
+      const radius = HALO_RADII[track];
+      const halfWidth = track === 0 ? 0.16 : 0.10;
+      const phase = track * Math.PI;
       for (let i = 0; i < samples; i++) {
         const t = i / (samples - 1);
-        const [r0, a0, y0] = helixPoint(t, shift);
-        const w = ribbonWidth(t) * (track === 0 ? 1.05 : 0.72);
-        const cosA = Math.cos(a0);
-        const sinA = Math.sin(a0);
+        const angle = t * Math.PI * 2;
+        const wave = Math.sin(angle * 2 + phase);
 
         for (const side of [-1, 1]) {
-          const r = r0 - side * w * 0.36;
-          const y = y0 + side * w;
-          positions.push(r * cosA, y, r * sinA);
+          const r = radius + side * halfWidth * (0.8 + 0.3 * wave);
+          const y = HALO_CENTER_Y + 0.55 * wave + side * halfWidth * 0.4;
+          positions.push(r * Math.cos(angle), y, r * Math.sin(angle));
           edges.push(side);
           progresses.push(t);
         }

@@ -100,7 +100,7 @@ export class Experience {
       Math.min(window.innerWidth, window.innerHeight) < 650;
 
     this.quality = 'medium';
-    this.themeId = 'classicEmerald';
+    this.themeId = 'weddingRed';
     this.targetTheme = THEMES[this.themeId];
 
     this.lerpState = {
@@ -165,7 +165,7 @@ export class Experience {
     this._handMovingY = false;
 
     this._tmpVec = new THREE.Vector3();
-    this._crownVec = new THREE.Vector3(0, 9.93, 0);
+    this._crownVec = new THREE.Vector3(0, 9.55, 0);
     this._raycaster = new THREE.Raycaster();
     this._ndc = new THREE.Vector2();
     this._hitPlane = new THREE.Plane();
@@ -534,7 +534,7 @@ export class Experience {
     this._ndc.set(clamp(ndcX, -0.95, 0.95), clamp(ndcY, -0.95, 0.95));
     this._raycaster.setFromCamera(this._ndc, this.camera);
 
-    const centerY = this._isPortraitPhone() ? 5.15 : 4.35;
+    const centerY = this._isPortraitPhone() ? 5.15 : 5.0;
     this._tmpVec.set(0, centerY, 0);
     this.camera.getWorldDirection(this._camDir);
     this._hitPlane.setFromNormalAndCoplanarPoint(this._camDir.negate(), this._tmpVec);
@@ -677,8 +677,8 @@ export class Experience {
 
     try {
       this.yaw = -Math.PI / 2;
-      this.pitch = 0.22;
-      this.distance = 25.5;
+      this.pitch = 0.14;
+      this.distance = 22.5;
       this.scatterFactor = 0;
       this.introProgress = 1;
       this.photoWall.setVisible(false);
@@ -750,7 +750,7 @@ export class Experience {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Christmas-Tree-${this.themeId}.png`;
+      a.download = `Wedding-${this.themeId}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -793,7 +793,7 @@ export class Experience {
     const cy = Math.cos(this.yaw);
     const sy = Math.sin(this.yaw);
 
-    const targetY = this._isPortraitPhone() ? 5.15 : 4.25;
+    const targetY = this._isPortraitPhone() ? 5.15 : 5.0;
     const wide = frameTree && !this.mobile && window.innerWidth > 820
       ? clamp((this.camera.aspect - 1.1) / 0.45, 0, 1)
       : 0;

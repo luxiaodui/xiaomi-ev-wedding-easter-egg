@@ -1,6 +1,6 @@
-# Galaxy Christmas Tree · Supabase 分享后端部署清单
+# Galaxy Wedding · Supabase 分享后端部署清单
 
-本目录提供与旅行书架完全隔离的圣诞树分享后端，默认复用 Supabase 项目 `zpqbbawremufcxxszgde`（如需切换独立项目，只需同步更新 `src/config/supabase.js`）。
+本目录提供与旅行书架完全隔离的婚礼囍字分享后端，默认复用 Supabase 项目 `zpqbbawremufcxxszgde`（如需切换独立项目，只需同步更新 `src/config/supabase.js`）。
 
 ## 隔离资源清单
 

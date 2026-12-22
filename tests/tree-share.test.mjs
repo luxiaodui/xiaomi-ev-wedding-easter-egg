@@ -9,8 +9,8 @@ const VALID_JPEG =
 
 const photoA = 'data:image/jpeg;base64,YWJj';
 const photoB = 'data:image/jpeg;base64,ZGVm';
-const greeting = '给朋友的圣诞树';
-const snapshot = { greeting, blessing: { to: '给你', lines: ['圣诞快乐'] }, themeId: 'auroraIce' };
+const greeting = '给朋友的婚礼祝福';
+const snapshot = { greeting, blessing: { to: '给你', lines: ['新婚快乐'] }, themeId: 'roseGold' };
 const settings = { storage: newStorage(), compress: async (url) => url };
 
 function newStorage() {
@@ -30,7 +30,7 @@ test('publishes the selected tree, uploads each new file once and skips reusable
       const manifest = sanitizeManifest(input.manifest, input.shareId);
       assert.equal(manifest.greeting, greeting);
       assert.deepEqual(manifest.blessing, snapshot.blessing);
-      assert.equal(manifest.themeId, 'auroraIce');
+      assert.equal(manifest.themeId, 'roseGold');
       assert.deepEqual(manifest.photos.map((photo) => photo.fileId), ['photo-1', 'photo-1', 'photo-2']);
       assert.equal(manifest.files[0].sha256, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
       return { uploadedIds: ['photo-1'] };
@@ -168,7 +168,7 @@ test('begin filters out missing storage objects from uploadedIds and keeps exist
       manifest: {
         greeting: 'Hi',
         blessing: { to: '', lines: [] },
-        themeId: 'pinkGold',
+        themeId: 'weddingRed',
         photos: [{ fileId: 'photo-1' }, { fileId: 'photo-2' }],
         files: [
           { fileId: 'photo-1', bytes: 100, sha256: 'a'.repeat(64) },
@@ -396,7 +396,7 @@ test('shares and reads a tree cleanly with zero photos', async () => {
           version: 1,
           greeting,
           blessing: snapshot.blessing,
-          themeId: 'auroraIce',
+          themeId: 'roseGold',
           photos: [],
         },
       };
@@ -428,7 +428,7 @@ test('handleTreeShareAction read with zero photos returns empty photos without s
                 version: 1,
                 greeting: 'Hi',
                 blessing: { to: '', lines: [] },
-                themeId: 'classicEmerald',
+                themeId: 'champagne',
                 photos: [],
                 objects: {},
               },
@@ -484,7 +484,7 @@ test('enforces maximum of 25 photos per share on client and server manifest', as
     Array.from({ length: count }, (_, i) => ({ fileId: `photo-${i + 1}` }));
 
   const valid = sanitizeManifest(
-    { greeting, blessing: snapshot.blessing, themeId: 'classicEmerald', photos: makePhotos(25), files: makeFiles(25) },
+    { greeting, blessing: snapshot.blessing, themeId: 'champagne', photos: makePhotos(25), files: makeFiles(25) },
     shareId
   );
   assert.equal(valid.photos.length, 25);
@@ -492,7 +492,7 @@ test('enforces maximum of 25 photos per share on client and server manifest', as
   assert.throws(
     () =>
       sanitizeManifest(
-        { greeting, blessing: snapshot.blessing, themeId: 'classicEmerald', photos: makePhotos(26), files: makeFiles(26) },
+        { greeting, blessing: snapshot.blessing, themeId: 'champagne', photos: makePhotos(26), files: makeFiles(26) },
         shareId
       ),
     /25 张上限/
@@ -547,7 +547,7 @@ test('handleTreeShareAction begin enforces 25 active cloud photos per user while
     manifest: {
       greeting: 'Hi',
       blessing: { to: '', lines: [] },
-      themeId: 'classicEmerald',
+      themeId: 'champagne',
       photos: files.map((f) => ({ fileId: f.fileId })),
       files,
     },

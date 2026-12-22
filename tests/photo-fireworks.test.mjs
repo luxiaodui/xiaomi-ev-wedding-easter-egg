@@ -333,7 +333,7 @@ test('the render path hides the tree during photo fireworks and restores it for 
     compositeMat: { uniforms: { u_scene: {}, u_bloom: {} } },
     quadMesh: {},
     ribbonMesh: { mesh: { visible: true } },
-    treeParticles: new TreeParticles(THEMES.pinkGold),
+    treeParticles: new TreeParticles(THEMES.weddingRed),
     photoWall: { shouldRender: () => true },
     photoFireworks: { hasPhotos: true, scene: { visible: true } },
     fireworkCountdown: true,
@@ -347,7 +347,7 @@ test('the render path hides the tree during photo fireworks and restores it for 
   assert.equal(experience.treeParticles.starPoints.visible, false);
   assert.equal(experience.treeParticles.starDepthPoints.visible, false);
   assert.equal(experience.treeParticles.uniforms.u_treeVisible.value, false);
-  assert.equal(experience.treeParticles.bigSnowPoints.visible, true);
+  assert.equal(experience.treeParticles.bigPetalsPoints.visible, true);
   assert.equal(experience.ribbonMesh.mesh.visible, false);
   assert.deepEqual(scenes, [experience.scene, experience.postScene, experience.photoFireworks.scene]);
 

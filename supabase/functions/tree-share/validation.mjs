@@ -3,10 +3,10 @@ export const BROWSER_LIMIT = 20_000_000;
 export const GLOBAL_LIMIT = 900_000_000;
 export const MAX_PHOTOS = 25;
 export const ALLOWED_THEMES = new Set([
-  'pinkGold',
-  'auroraIce',
-  'classicEmerald',
-  'violetNebula',
+  'weddingRed',
+  'roseGold',
+  'champagne',
+  'violetDream',
 ]);
 
 export const validId = (value) =>
@@ -87,7 +87,7 @@ export function sanitizeManifest(value, shareId) {
     throw new Error('照片数量、引用或 20MB 容量不符合要求');
   }
 
-  const greeting = text(value.greeting, 60).replace(/\s+/g, ' ').trim() || 'Merry Christmas';
+  const greeting = text(value.greeting, 60).replace(/\s+/g, ' ').trim() || '新婚快乐';
   const rawBlessing = value.blessing && typeof value.blessing === 'object' ? value.blessing : {};
   const blessing = {
     to: text(rawBlessing.to, 40),
@@ -101,7 +101,7 @@ export function sanitizeManifest(value, shareId) {
     const line = Array.from(value.trim().replace(/\s+/g, ' ')).slice(0, max).join('');
     if (line) blessing[key] = line;
   }
-  const themeId = ALLOWED_THEMES.has(value.themeId) ? value.themeId : 'pinkGold';
+  const themeId = ALLOWED_THEMES.has(value.themeId) ? value.themeId : 'weddingRed';
 
   return {
     version: 1,

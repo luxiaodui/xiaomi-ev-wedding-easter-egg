@@ -43,9 +43,9 @@ const fileSha = sha256(jpegBuf);
 const dataUrl = 'data:image/jpeg;base64,' + JPEG_B64;
 
 const manifest = {
-  greeting: 'Merry Christmas',
-  blessing: { to: '蔡总', lines: ['圣诞快乐'] },
-  themeId: 'classicEmerald',
+  greeting: '新婚快乐',
+  blessing: { to: '致最爱的你', lines: ['我们结婚啦'] },
+  themeId: 'weddingRed',
   photos: [{ fileId }],
   files: [{ fileId, bytes: jpegBuf.length, sha256: fileSha }],
 };

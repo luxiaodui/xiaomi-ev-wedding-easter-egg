@@ -97,7 +97,7 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_<...>';
 | 单文件上限 | SQL 桶配置 + `FILE_LIMIT` | 307,200（300KB） | ✅ 保持原样 |
 | 单次分享照片数 | `MAX_SHARE_PHOTOS` | 25 | ✅ 保持原样 |
 | 照片长边 | 前端压缩 + `validation.mjs` | 900px | ✅ 保持原样 |
-| 主题 ID | 前端 `themes.js` ↔ SQL `ALLOWED_THEMES` | pinkGold / auroraIce / classicEmerald / violetNebula | ✅ 已核对一致 |
+| 主题 ID | 前端 `themes.js` ↔ `validation.mjs` `ALLOWED_THEMES` | weddingRed / roseGold / champagne / violetDream | ✅ 已核对一致 |
 
 ---
 

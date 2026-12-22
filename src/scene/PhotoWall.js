@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { helixPoint } from './TreeParticles.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smoothstep = (a, b, x) => {
@@ -296,12 +295,12 @@ export class PhotoWall {
 
     for (let i = 0; i < total; i++) {
       const item = this.items[i];
-      // 树形挂件布局：沿外层螺旋轮廓均匀攀升，避开底座与顶星
-      const t = total === 1 ? 0.44 : 0.16 + (i / (total - 1)) * 0.62;
-      const [r0, , y0] = helixPoint(t);
-      const r = r0 * 1.15 + 0.18;
-      const a = i * GOLDEN_ANGLE + 0.5;
-      item.treeBase.set(r * Math.cos(a), y0, r * Math.sin(a));
+      // 喜字挂件布局：沿囍字外轮廓错落悬浮，避开底座与顶星
+      const t = total === 1 ? 0.5 : i / (total - 1);
+      const x = (t - 0.5) * 9.8 + Math.sin(i * GOLDEN_ANGLE) * 0.55;
+      const y = 2.5 + ((i * 0.618) % 1) * 5.4;
+      const z = Math.cos(i * GOLDEN_ANGLE) * 1.35 + (i % 2 ? 0.9 : -0.9);
+      item.treeBase.set(x, y, z);
 
       // 星云态画廊环布局
       const sa = (i / total) * Math.PI * 2 + 0.4;

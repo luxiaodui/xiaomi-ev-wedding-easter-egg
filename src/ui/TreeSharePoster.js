@@ -20,14 +20,14 @@ function rgbCss(rgb, boost = 1, alpha = 1) {
 }
 
 /**
- * 合成 1080×1440 星河圣诞树分享海报（上方展示圣诞树与分享者署名，下方展示微信扫码二维码）。
+ * 合成 1080×1440 星河婚礼分享海报（上方展示婚礼囍字与分享者署名，下方展示微信扫码二维码）。
  */
 export async function renderTreeSharePoster({
   treeCanvas,
-  greeting = 'Merry Christmas',
+  greeting = '新婚快乐',
   blessing = { to: '', lines: [] },
   sharerName = '',
-  themeId = 'classicEmerald',
+  themeId = 'weddingRed',
   photoCount = 0,
   shareUrl,
 }) {
@@ -36,11 +36,11 @@ export async function renderTreeSharePoster({
     await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2000))]).catch(() => {});
   }
 
-  const theme = THEMES[themeId] || THEMES.classicEmerald;
+  const theme = THEMES[themeId] || THEMES.weddingRed;
   const accent = theme.accent || '#f9dda0';
   const textColor = theme.textColor || '#f7e4f0';
   const cleanSharer = String(sharerName || '').trim();
-  const cleanGreeting = String(greeting || '').trim() || 'Merry Christmas';
+  const cleanGreeting = String(greeting || '').trim() || '新婚快乐';
 
   const W = 1080;
   const H = 1440;
@@ -88,7 +88,7 @@ export async function renderTreeSharePoster({
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  // 2. 上方圣诞树展示主卡片
+  // 2. 上方婚礼囍字展示主卡片
   const cardX = 68;
   const cardY = 68;
   const cardW = W - 136;
@@ -130,7 +130,7 @@ export async function renderTreeSharePoster({
   ctx.textAlign = 'center';
   ctx.fillStyle = accent;
   ctx.font = '600 21px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText('✦  GALAXY CHRISTMAS TREE  ✦', W / 2, cardY + 44);
+  ctx.fillText('✦  GALAXY WEDDING  ✦', W / 2, cardY + 44);
 
   ctx.save();
   ctx.shadowColor = accent;
@@ -176,7 +176,7 @@ export async function renderTreeSharePoster({
   ctx.fillStyle = '#fff6ee';
   ctx.font = '600 32px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    cleanSharer ? `查收「${cleanSharer}」的圣诞树` : '点亮专属星河圣诞树',
+    cleanSharer ? `查收「${cleanSharer}」的婚礼祝福` : '点亮专属星河婚礼',
     396,
     1218,
     W - 456
@@ -185,7 +185,7 @@ export async function renderTreeSharePoster({
   ctx.fillStyle = 'rgba(246, 232, 218, 0.78)';
   ctx.font = '24px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    photoCount > 0 ? '旋转赏树 · 星云看照片 · 读冬日祝福' : '旋转赏树 · 赏星河粒子 · 读冬日祝福',
+    photoCount > 0 ? '旋转赏囍 · 星云看照片 · 读婚礼祝福' : '旋转赏囍 · 赏星河粒子 · 读婚礼祝福',
     396,
     1276,
     W - 456
@@ -194,7 +194,7 @@ export async function renderTreeSharePoster({
   ctx.fillStyle = 'rgba(246, 232, 218, 0.56)';
   ctx.font = '21px system-ui, "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.fillText(
-    photoCount > 0 ? `${theme.name} · 共 ${photoCount} 张星河照片` : `${theme.name} · 专属星河祝福`,
+    photoCount > 0 ? `${theme.name} · 共 ${photoCount} 张星河照片` : `${theme.name} · 专属婚礼祝福`,
     396,
     1324,
     W - 456

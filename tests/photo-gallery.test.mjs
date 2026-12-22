@@ -35,7 +35,7 @@ test('a completed fireworks show scatters the scene while a cancelled or failed 
   const experience = Object.assign(Object.create(Experience.prototype), {
     mode: 'TREE',
     scatterFactor: 0,
-    targetTheme: THEMES.pinkGold,
+    targetTheme: THEMES.weddingRed,
     onPhotoFireworksChange(playing, failed) { events.push([playing, failed]); },
     playFireworksWithoutPhotos(complete) { finishPlain = complete; },
     onFocusChange() {}, onReticleUpdate() {}, _emitStatus() {},

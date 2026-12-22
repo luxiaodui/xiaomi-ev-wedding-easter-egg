@@ -1,4 +1,4 @@
-import { CHRISTMAS_TRACKS } from '../config/tracks.js';
+import { WEDDING_TRACKS } from '../config/tracks.js';
 
 const FIREWORK_SAMPLE_BASE = './audio/fireworks/';
 const FIREWORK_SAMPLE_FILES = {
@@ -68,7 +68,7 @@ export class SoundEngine {
   }
 
   get currentTrack() {
-    return CHRISTMAS_TRACKS[this.currentTrackIdx] || CHRISTMAS_TRACKS[0];
+    return WEDDING_TRACKS[this.currentTrackIdx] || WEDDING_TRACKS[0];
   }
 
   setOnChange(cb) {
@@ -328,7 +328,7 @@ export class SoundEngine {
     }
   }
 
-  // 每 2 拍叠一段 5800 Hz 高通滤波短白噪声模拟雪橇铃沙锤
+  // 每 2 拍叠一段 5800 Hz 高通滤波短白噪声模拟婚礼沙锤铃音
   playSleighShaker(duration = 0.065, volume = 0.045) {
     const ctx = this.ctx;
     if (!ctx || !this.musicGain || !this.noiseBuffer) return;
@@ -368,7 +368,7 @@ export class SoundEngine {
         this.playWarmPad(track.chords[barIdx % track.chords.length], (track.tempoMs * 8) / 1000, 0.045);
         this.playBellNote(track.bass[barIdx % track.bass.length], (track.tempoMs * 6) / 1000, 0.075);
       }
-      if (track.sleighBell && this.noteStep % 2 === 0) {
+      if (track.shaker && this.noteStep % 2 === 0) {
         this.playSleighShaker();
       }
       this.noteStep++;
@@ -545,7 +545,7 @@ export class SoundEngine {
   }
 
   async nextTrack() {
-    this.currentTrackIdx = (this.currentTrackIdx + 1) % CHRISTMAS_TRACKS.length;
+    this.currentTrackIdx = (this.currentTrackIdx + 1) % WEDDING_TRACKS.length;
     this.noteStep = 0;
     this.enabled = true;
     this.readyToPlay = true;

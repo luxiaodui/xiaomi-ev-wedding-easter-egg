@@ -12,16 +12,16 @@ import {
 
 const GREETING_STORAGE_KEY = 'galaxy_tree_greeting';
 const BLESSING_STORAGE_KEY = 'galaxy_tree_blessing';
-const DEFAULT_GREETING = 'Merry Christmas';
+const DEFAULT_GREETING = '新婚快乐';
 
 const DEFAULT_BLESSING = {
-  to: 'TO: My Love',
+  to: 'TO: 我最爱的你',
   lines: [
-    'Merry',
-    'Christmas and!',
-    'Happy Day!',
-    '愿您日日都快乐',
-    '愿此生所有爱与好运同在',
+    '今日',
+    '我们结婚啦',
+    '愿往后余生',
+    '朝暮与年岁并往',
+    '与你共至光年',
   ],
 };
 
@@ -202,7 +202,7 @@ export class Controls {
   }
 
   _getBlessingChars(blessing = this.blessing) {
-    const text = [blessing?.to, ...(blessing?.lines || []), blessing?.sender, blessing?.fireworkText || '圣诞快乐']
+    const text = [blessing?.to, ...(blessing?.lines || []), blessing?.sender, blessing?.fireworkText || '新婚快乐']
       .join('').replace(/\s+/g, '');
     return Array.from(new Set(text));
   }
@@ -434,7 +434,7 @@ export class Controls {
           : '单指旋转 · 双指缩放 · 点击撒星光 · 点击文字改祝福';
       } else {
         this.hintEl.textContent =
-          '拖拽旋转 · 滚轮缩放 · 点击撒星光/照片 · G 抓照片 · Space 暂停 · X 星云';
+          '拖拽旋转 · 滚轮缩放 · 点击撒星光/照片 · G 抓照片 · Space 暂停 · X 星云/囍';
       }
     };
     this._updateHintText();
@@ -498,7 +498,7 @@ export class Controls {
     if (hideGreeting && this.openingPlaying) {
       this.cancelIntroPoetry();
     }
-    this.modeLabel.textContent = isScatter ? '聚合成树' : '星云散开';
+    this.modeLabel.textContent = isScatter ? '聚合成囍' : '星云散开';
     this.btnMode.classList.toggle('active', hideGreeting);
   }
 
@@ -511,7 +511,7 @@ export class Controls {
 
   updateStatus({ count, ms, mode, theme, fps }) {
     const modeText =
-      mode === 'SCATTER' ? '星云态' : mode === 'FOCUS' ? '照片聚焦' : '圣诞树';
+      mode === 'SCATTER' ? '星云态' : mode === 'FOCUS' ? '照片聚焦' : '双喜字';
     const fpsPart = fps ? ` · ${fps} FPS` : '';
     const timePart = ms !== undefined ? ` · ${ms} ms` : '';
     this.statusEl.textContent = `${count.toLocaleString()} 粒子 · ${theme} · ${modeText}${fpsPart}${timePart}`;
@@ -584,7 +584,7 @@ export class Controls {
     if (!count) {
       const empty = document.createElement('div');
       empty.className = 'photo-empty';
-      empty.textContent = '暂无挂件照片，点击「上传照片」即可添加到圣诞树。';
+      empty.textContent = '暂无挂件照片，点击「上传照片」即可添加到星河囍字。';
       this.photoGrid.appendChild(empty);
       return;
     }

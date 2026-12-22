@@ -34,7 +34,7 @@ function createMockDoc() {
 }
 
 test('mobile share invokes navigator.share synchronously with only { files } and skips anchor download', async () => {
-  const file = new File(['jpeg'], '星河圣诞树分享海报.jpg', { type: 'image/jpeg' });
+  const file = new File(['jpeg'], '星河婚礼分享海报.jpg', { type: 'image/jpeg' });
   const blob = new Blob(['jpeg'], { type: 'image/jpeg' });
   const { doc, appended } = createMockDoc();
   const sharePayloads = [];
@@ -55,7 +55,7 @@ test('mobile share invokes navigator.share synchronously with only { files } and
   const promise = savePosterImage({
     blob,
     file,
-    filename: '星河圣诞树分享海报.jpg',
+    filename: '星河婚礼分享海报.jpg',
     mobile: true,
     nav,
     doc,
@@ -71,7 +71,7 @@ test('mobile share invokes navigator.share synchronously with only { files } and
 });
 
 test('mobile share cancellation returns cancelled outcome without falling back to anchor download', async () => {
-  const file = new File(['jpeg'], '星河圣诞树分享海报.jpg', { type: 'image/jpeg' });
+  const file = new File(['jpeg'], '星河婚礼分享海报.jpg', { type: 'image/jpeg' });
   const { doc, appended } = createMockDoc();
   const nav = {
     canShare: () => true,
@@ -81,7 +81,7 @@ test('mobile share cancellation returns cancelled outcome without falling back t
   const res = await savePosterImage({
     blob: file,
     file,
-    filename: '星河圣诞树分享海报.jpg',
+    filename: '星河婚礼分享海报.jpg',
     mobile: true,
     nav,
     doc,
@@ -92,7 +92,7 @@ test('mobile share cancellation returns cancelled outcome without falling back t
 });
 
 test('mobile browsers without file sharing fall back to long-press album instruction without downloading', async () => {
-  const file = new File(['jpeg'], '星河圣诞树分享海报.jpg', { type: 'image/jpeg' });
+  const file = new File(['jpeg'], '星河婚礼分享海报.jpg', { type: 'image/jpeg' });
   const { doc, appended } = createMockDoc();
   const nav = {
     canShare: () => false,
@@ -103,7 +103,7 @@ test('mobile browsers without file sharing fall back to long-press album instruc
   const res = await savePosterImage({
     blob: file,
     file,
-    filename: '星河圣诞树分享海报.jpg',
+    filename: '星河婚礼分享海报.jpg',
     mobile: true,
     nav,
     doc,
@@ -129,7 +129,7 @@ test('desktop downloads PNG poster via temporary anchor element', async () => {
   const res = await savePosterImage({
     blob,
     file: null,
-    filename: '星河圣诞树分享海报.png',
+    filename: '星河婚礼分享海报.png',
     mobile: false,
     doc,
     urlApi,
@@ -140,7 +140,7 @@ test('desktop downloads PNG poster via temporary anchor element', async () => {
   assert.equal(appended.length, 1);
   assert.equal(clicked.length, 1);
   assert.equal(removed.length, 1);
-  assert.equal(clicked[0].download, '星河圣诞树分享海报.png');
+  assert.equal(clicked[0].download, '星河婚礼分享海报.png');
   assert.equal(clicked[0].href, 'blob:poster-1');
 });
 

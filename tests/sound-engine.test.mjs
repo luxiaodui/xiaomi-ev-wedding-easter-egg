@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CHRISTMAS_TRACKS } from '../src/config/tracks.js';
+import { WEDDING_TRACKS } from '../src/config/tracks.js';
 import { SoundEngine } from '../src/audio/SoundEngine.js';
 import { PhotoFireworks, sampleFireworkImage } from '../src/scene/PhotoFireworks.js';
 import { BlessingFinale } from '../src/ui/BlessingFinale.js';
@@ -109,21 +109,21 @@ function createFakeAudioContextClass(log) {
   };
 }
 
-test('CHRISTMAS_TRACKS defines the 3 switchable tracks with exact tempos, sleighBell flags, and aligned bars', () => {
-  assert.equal(CHRISTMAS_TRACKS.length, 3);
+test('WEDDING_TRACKS defines the 3 switchable tracks with exact tempos, shaker flags, and aligned bars', () => {
+  assert.equal(WEDDING_TRACKS.length, 3);
   assert.deepEqual(
-    CHRISTMAS_TRACKS.map((t) => [t.tempoMs, t.sleighBell]),
+    WEDDING_TRACKS.map((t) => [t.tempoMs, t.shaker]),
     [
-      [250, true],
-      [360, false],
-      [265, true],
+      [340, false],
+      [280, true],
+      [320, false],
     ]
   );
-  assert.match(CHRISTMAS_TRACKS[0].name, /Jingle Bells Pop/);
-  assert.match(CHRISTMAS_TRACKS[1].name, /Silent Night Starlight/);
-  assert.match(CHRISTMAS_TRACKS[2].name, /We Wish You Swing/);
+  assert.match(WEDDING_TRACKS[0].name, /Canon in C/);
+  assert.match(WEDDING_TRACKS[1].name, /Bridal Chorus/);
+  assert.match(WEDDING_TRACKS[2].name, /Jasmine Flower/);
 
-  for (const track of CHRISTMAS_TRACKS) {
+  for (const track of WEDDING_TRACKS) {
     assert.equal(track.melody.length % 8, 0);
     const bars = track.melody.length / 8;
     assert.equal(track.chords.length, bars);
@@ -131,7 +131,7 @@ test('CHRISTMAS_TRACKS defines the 3 switchable tracks with exact tempos, sleigh
   }
 });
 
-test('SoundEngine schedules bell melody, warm pad + bass every 8 steps, 5800Hz sleigh shaker every 2 steps, and switches tracks', async (t) => {
+test('SoundEngine schedules bell melody, warm pad + bass every 8 steps, 5800Hz shaker every 2 steps when enabled, and switches tracks', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval'] });
   const store = new Map();
   const log = { instances: [], oscillators: [], filters: [], buffersStarted: 0, resumes: 0, suspends: 0 };
@@ -151,35 +151,37 @@ test('SoundEngine schedules bell melody, warm pad + bass every 8 steps, 5800Hz s
   const unlocked = await engine.unlock();
   assert.equal(unlocked, true);
   assert.equal(engine.isPlaying, true);
-  assert.equal(engine.currentTrack.tempoMs, 250);
+  assert.equal(engine.currentTrack.tempoMs, 340);
 
-  // Step 0: melody (2 osc) + warm pad (3 triangle osc) + bass (2 osc) + sleigh shaker (1 noise)
+  // Step 0: melody (2 osc) + warm pad (3 triangle osc) + bass (2 osc), no shaker on track 1
   assert.equal(log.oscillators.length, 7);
+  assert.equal(log.buffersStarted, 0);
+  assert.ok(!log.filters.some((f) => f.type === 'highpass' && f.frequency.value === 5800));
+
+  // Step 1 (340ms): melody note (2 osc), still no shaker because track 1 shaker: false
+  t.mock.timers.tick(340);
+  assert.equal(log.buffersStarted, 0);
+  assert.equal(log.oscillators.length, 9);
+
+  // Step 2 (680ms): melody note (2 osc), still no shaker
+  t.mock.timers.tick(340);
+  assert.equal(log.buffersStarted, 0);
+  assert.equal(log.oscillators.length, 11);
+
+  // Switch to Bridal Chorus (280ms, shaker: true)
+  const track2 = await engine.nextTrack();
+  assert.equal(track2.tempoMs, 280);
+  assert.equal(track2.shaker, true);
   assert.equal(log.buffersStarted, 1);
   assert.ok(log.filters.some((f) => f.type === 'highpass' && f.frequency.value === 5800));
 
-  // Step 1 (250ms): melody = 0 rest, odd step -> no shaker
-  t.mock.timers.tick(250);
-  assert.equal(log.buffersStarted, 1);
-
-  // Step 2 (500ms): melody note (2 osc) + even step sleigh shaker (+1 noise)
-  t.mock.timers.tick(250);
-  assert.equal(log.buffersStarted, 2);
-  assert.equal(log.oscillators.length, 9);
-
-  // Switch to Silent Night Starlight (360ms, sleighBell: false)
-  const track2 = await engine.nextTrack();
-  assert.equal(track2.tempoMs, 360);
-  assert.equal(track2.sleighBell, false);
-  const bufBeforeTrack2Step2 = log.buffersStarted;
-  t.mock.timers.tick(720); // steps 1 & 2
-  assert.equal(log.buffersStarted, bufBeforeTrack2Step2);
-
-  // Switch to We Wish You Swing (265ms, sleighBell: true)
+  // Switch to Jasmine Flower (320ms, shaker: false)
+  const bufBeforeTrack3Step2 = log.buffersStarted;
   const track3 = await engine.nextTrack();
-  assert.equal(track3.tempoMs, 265);
-  assert.equal(track3.sleighBell, true);
-  assert.equal(log.buffersStarted, bufBeforeTrack2Step2 + 1);
+  assert.equal(track3.tempoMs, 320);
+  assert.equal(track3.shaker, false);
+  t.mock.timers.tick(640); // steps 1 & 2
+  assert.equal(log.buffersStarted, bufBeforeTrack3Step2);
 });
 
 test('SoundEngine defaults to enabled on load and unified toggle controls both music and all 5 SFX', async (t) => {
@@ -323,7 +325,7 @@ test('BlessingFinale emits launch, burst, and chime sound events in sync with fi
     () => ({ accent: '#ffd082', textColor: '#fff7e2' }),
     (type, detail) => events.push({ type, ...(detail || {}) })
   );
-  finale.play({ fireworkText: '圣诞快乐' }, noop);
+  finale.play({ fireworkText: '新婚快乐' }, noop);
 
   for (let now = 0; frame && now <= 8000; now += 50) frame(now);
 
