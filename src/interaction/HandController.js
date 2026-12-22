@@ -64,6 +64,9 @@ export class HandController {
       pinching: false,
       aimFrozen: false,
       zoomFactor: null,
+      // 双人模式：屏幕上左右两侧是否各检测到一只手
+      dualLeft: false,
+      dualRight: false,
     };
 
     this.mobile =
@@ -200,7 +203,7 @@ export class HandController {
         delegate,
       },
       runningMode: 'VIDEO',
-      numHands: 1,
+      numHands: 2,
       minHandDetectionConfidence: 0.55,
       minHandPresenceConfidence: 0.55,
       minTrackingConfidence: 0.55,
@@ -263,10 +266,11 @@ export class HandController {
         const baseInterval = this.mobile ? 70 : 40;
         this.adaptiveInterval = Math.min(180, Math.max(baseInterval, inferMs * 2.2));
 
-        const landmarks = res?.landmarks?.[0] || null;
-        this._processLandmarks(landmarks, now);
+        const allLandmarks = res?.landmarks || [];
+        const landmarks = allLandmarks[0] || null;
+        this._processLandmarks(landmarks, now, allLandmarks);
         if (this.previewVisible) {
-          this._drawSkeleton(landmarks);
+          this._drawSkeleton(allLandmarks);
         }
       } catch (e) {
         console.warn('Hand detection error:', e);
@@ -278,12 +282,14 @@ export class HandController {
     }
   }
 
-  _processLandmarks(lm, now) {
+  _processLandmarks(lm, now, allLandmarks = []) {
     if (!lm) {
       this.handState.detected = false;
       this.handState.pinching = false;
       this.handState.aimFrozen = false;
       this.handState.zoomFactor = null;
+      this.handState.dualLeft = false;
+      this.handState.dualRight = false;
       this.smoothedPalmSpan = null;
       this.pendingMode = null;
       this.fireworksGesture = null;
@@ -305,6 +311,18 @@ export class HandController {
       this.handState.y += (rawY - this.handState.y) * 0.82;
     }
     this.handState.detected = true;
+
+    // 双人模式：按镜像后的屏幕横向位置判定左右手，分别点亮左右两个「喜」
+    let dualLeft = false;
+    let dualRight = false;
+    const hands = allLandmarks?.length ? allLandmarks : [lm];
+    for (const hand of hands) {
+      const screenX = 1 - hand[9].x;
+      if (screenX < 0.5) dualLeft = true;
+      else dualRight = true;
+    }
+    this.handState.dualLeft = dualLeft;
+    this.handState.dualRight = dualRight;
 
     const wrist = lm[0];
     const palmSize = Math.max(0.05, Math.hypot(lm[9].x - wrist.x, lm[9].y - wrist.y));
@@ -445,7 +463,8 @@ export class HandController {
     const ctx = this.previewCtx;
     if (!c || !ctx) return;
 
-    if (!lm) {
+    const hands = Array.isArray(lm?.[0]) ? lm : (lm ? [lm] : []);
+    if (!hands.length) {
       if (this.hadSkeleton) {
         ctx.clearRect(0, 0, c.width, c.height);
         this.hadSkeleton = false;
@@ -455,26 +474,29 @@ export class HandController {
 
     ctx.clearRect(0, 0, c.width, c.height);
     // 镜像映射手部关键点骨架（视频已通过 CSS scaleX(-1) 零拷贝展示）
-    ctx.strokeStyle = 'rgba(249, 221, 160, 0.88)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    for (const [a, b] of HAND_CONNECTIONS) {
-      const ax = (1 - lm[a].x) * c.width;
-      const ay = lm[a].y * c.height;
-      const bx = (1 - lm[b].x) * c.width;
-      const by = lm[b].y * c.height;
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(bx, by);
-    }
-    ctx.stroke();
-
-    for (let i = 0; i < lm.length; i++) {
-      const x = (1 - lm[i].x) * c.width;
-      const y = lm[i].y * c.height;
-      ctx.fillStyle = i === 4 || i === 8 ? '#ff9ee2' : '#fff6dc';
+    for (const hand of hands) {
+      const screenX = 1 - hand[9].x;
+      ctx.strokeStyle = screenX < 0.5 ? 'rgba(143, 230, 255, 0.88)' : 'rgba(249, 221, 160, 0.88)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(x, y, i === 4 || i === 8 ? 3 : 2, 0, Math.PI * 2);
-      ctx.fill();
+      for (const [a, b] of HAND_CONNECTIONS) {
+        const ax = (1 - hand[a].x) * c.width;
+        const ay = hand[a].y * c.height;
+        const bx = (1 - hand[b].x) * c.width;
+        const by = hand[b].y * c.height;
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+      }
+      ctx.stroke();
+
+      for (let i = 0; i < hand.length; i++) {
+        const x = (1 - hand[i].x) * c.width;
+        const y = hand[i].y * c.height;
+        ctx.fillStyle = i === 4 || i === 8 ? '#ff9ee2' : '#fff6dc';
+        ctx.beginPath();
+        ctx.arc(x, y, i === 4 || i === 8 ? 3 : 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     this.hadSkeleton = true;
   }
@@ -487,6 +509,8 @@ export class HandController {
     this.handState.pinching = false;
     this.handState.aimFrozen = false;
     this.handState.zoomFactor = null;
+    this.handState.dualLeft = false;
+    this.handState.dualRight = false;
     this.smoothedPalmSpan = null;
     this.isPinching = false;
     this.pinchReleaseSince = 0;

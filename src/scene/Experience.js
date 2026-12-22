@@ -94,6 +94,8 @@ export class Experience {
     this.onPhotoFireworksChange = options.onPhotoFireworksChange || (() => {});
     this.playFireworksWithoutPhotos = options.playFireworksWithoutPhotos || (complete => complete());
     this.onFireworkSound = options.onFireworkSound || (() => {});
+    this.onGlyphEasterEgg = options.onGlyphEasterEgg || (() => {});
+    this.onDualState = options.onDualState || (() => {});
 
     this.mobile =
       window.matchMedia('(pointer: coarse)').matches ||
@@ -121,10 +123,24 @@ export class Experience {
     this.gesturePerformanceMode = false;
     this._handAim = new THREE.Vector2();
     this._reticleVisible = false;
+    // 双人模式：左右两个「喜」分别点亮 → 合体成「囍」
+    this.dualMode = false;
+    this._dualLit = { left: false, right: false };
+    this._dualLeftSmooth = 0;
+    this._dualRightSmooth = 0;
+    this._dualSplitSmooth = 0;
+    this._dualHeartSmooth = 1;
+    this._dualMerging = false;
+    this._dualMerged = false;
+    this._dualMergeElapsed = 0;
+    this._lastEasterEggAt = -Infinity;
     this.scatterFactor = 0;
     this.countdownElapsed = null;
     this.fireworkCountdown = false;
     this.autoRotate = true;
+    // 星云/照片阶段的随机自动放大缩小循环
+    this._lastUserZoomAt = -Infinity;
+    this._autoZoomSeg = null;
 
     this.introDuration = 3.6;
     this.introElapsed = 0;
@@ -354,6 +370,7 @@ export class Experience {
   setMode(mode) {
     this.photoFireworks.stop();
     this.cancelCountdown();
+    if (mode !== 'TREE' && this.dualMode) this.setDualMode(false);
     if (mode !== 'FOCUS') {
       this.focusedPhotoId = null;
       this.hoveredPhotoId = null;
@@ -381,6 +398,7 @@ export class Experience {
 
   startPhotoFireworks() {
     const photos = this.photoWall.items.map((item) => item.dataUrl).filter(Boolean);
+    if (this.dualMode) this.setDualMode(false);
     this.setMode('TREE');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.fireworkCountdown = this.photoFireworks.start(photos, reducedMotion, this.mobile);
@@ -508,6 +526,7 @@ export class Experience {
     this.introHeartBurstDone = false;
     this.introUiRevealed = false;
     this.introCompleted = false;
+    if (this.dualMode) this.setDualMode(false);
     const baseDist = this._defaultDistance();
     this.yaw = -Math.PI * 0.85;
     this.pitch = 0.20;
@@ -521,6 +540,116 @@ export class Experience {
   triggerSparkAtClient(clientX, clientY) {
     this._setPointerNDC(clientX, clientY);
     this.triggerSparkAtNDC(this._ndc.x, this._ndc.y);
+  }
+
+  // 点击囍字彩蛋：花瓣雨 + 星光脉冲 + 鸣笛/礼炮音效（由外部回调播放）
+  triggerGlyphEasterEgg(worldPoint = null) {
+    if (this.elapsed - this._lastEasterEggAt < 0.8) return false;
+    this._lastEasterEggAt = this.elapsed;
+    const point = worldPoint ? this._tmpVec.copy(worldPoint) : this._tmpVec.set(0, 5.15, 0);
+    this.glyphParticles.triggerPetalRain(1.0);
+    this.glyphParticles.triggerPulse(point);
+    this.sparkBurst.trigger(point, this.targetTheme.sparkColors);
+    this.sparkBurst.trigger(this._crownVec, this.targetTheme.sparkColors);
+    this.onGlyphEasterEgg(point);
+    return true;
+  }
+
+  // 双人模式开关：开启后左右两个「喜」分开，等待两只手（或左右点击）分别点亮
+  setDualMode(active) {
+    const next = Boolean(active);
+    if (next === this.dualMode) return this.dualMode;
+    this.dualMode = next;
+    if (next) {
+      this.setMode('TREE');
+      this.photoFireworks.stop();
+      this.cancelCountdown();
+      this._dualLit = { left: false, right: false };
+      this._dualLeftSmooth = 0;
+      this._dualRightSmooth = 0;
+      this._dualSplitSmooth = 1;
+      this._dualHeartSmooth = 0;
+      this._dualMerging = false;
+      this._dualMerged = false;
+      this._dualMergeElapsed = 0;
+      this.glyphParticles.setDualState({ active: true, split: 1, left: 0, right: 0, heart: 0 });
+    } else {
+      this.glyphParticles.setDualState({ active: false, split: 0, left: 1, right: 1, heart: 1 });
+    }
+    this.onDualState({
+      active: next,
+      left: this._dualLit.left,
+      right: this._dualLit.right,
+      merged: this._dualMerged,
+    });
+    this._emitStatus();
+    return this.dualMode;
+  }
+
+  lightDualSide(side) {
+    if (!this.dualMode || this._dualMerged || this._dualMerging) return false;
+    const key = side === 'left' ? 'left' : 'right';
+    if (this._dualLit[key]) return false;
+    this._dualLit[key] = true;
+    const px = key === 'left' ? -1.25 : 1.25;
+    this._tmpVec.set(px, 5.15, 0);
+    this.sparkBurst.trigger(this._tmpVec, this.targetTheme.sparkColors);
+    this.glyphParticles.triggerPulse(this._tmpVec);
+    if (this._dualLit.left && this._dualLit.right) {
+      this._dualMerging = true;
+      this._dualMergeElapsed = 0;
+    }
+    this.onDualState({
+      active: true,
+      left: this._dualLit.left,
+      right: this._dualLit.right,
+      merged: false,
+    });
+    return true;
+  }
+
+  _updateDual(dt) {
+    if (!this.dualMode) return;
+    const smooth = 1 - Math.exp(-dt * 7.5);
+    this._dualLeftSmooth += ((this._dualLit.left ? 1 : 0) - this._dualLeftSmooth) * smooth;
+    this._dualRightSmooth += ((this._dualLit.right ? 1 : 0) - this._dualRightSmooth) * smooth;
+
+    if (this._dualMerging && !this._dualMerged) {
+      this._dualMergeElapsed += dt;
+      if (this._dualMergeElapsed >= 0.60) {
+        this._dualMerged = true;
+        this._dualMerging = false;
+        this._tmpVec.set(0, 5.15, 0);
+        this.sparkBurst.trigger(this._tmpVec, this.targetTheme.sparkColors);
+        this.sparkBurst.trigger(this._crownVec, this.targetTheme.sparkColors);
+        this.glyphParticles.triggerPulse(this._tmpVec);
+        this.onDualState({ active: true, left: true, right: true, merged: true, justMerged: true });
+      }
+    }
+
+    const splitTarget = this._dualMerged ? 0 : 1;
+    const heartTarget = this._dualMerged ? 1 : 0;
+    const splitDamp = 1 - Math.exp(-dt * (this._dualMerged ? 3.4 : 6.0));
+    this._dualSplitSmooth += (splitTarget - this._dualSplitSmooth) * splitDamp;
+    this._dualHeartSmooth += (heartTarget - this._dualHeartSmooth) * (1 - Math.exp(-dt * 4.2));
+
+    this.glyphParticles.setDualState({
+      active: true,
+      split: this._dualSplitSmooth,
+      left: this._dualLeftSmooth,
+      right: this._dualRightSmooth,
+      heart: this._dualHeartSmooth,
+    });
+  }
+
+  _glyphWorldAtNDC(ndcX, ndcY) {
+    this._ndc.set(clamp(ndcX, -0.95, 0.95), clamp(ndcY, -0.95, 0.95));
+    this._raycaster.setFromCamera(this._ndc, this.camera);
+    const centerY = this._isPortraitPhone() ? 5.15 : 5.0;
+    this._tmpVec.set(0, centerY, 0);
+    this.camera.getWorldDirection(this._camDir);
+    this._hitPlane.setFromNormalAndCoplanarPoint(this._camDir.negate(), this._tmpVec);
+    return this._raycaster.ray.intersectPlane(this._hitPlane, this._hitPoint) ? this._hitPoint : null;
   }
 
   _setPointerNDC(clientX, clientY) {
@@ -552,6 +681,20 @@ export class Experience {
   }
 
   applyHandInput(hand, dt) {
+    // 双人模式：只处理左右手点亮，不旋转镜头/不显示照片准星
+    if (this.dualMode) {
+      if (hand?.detected) {
+        if (hand.dualLeft) this.lightDualSide('left');
+        if (hand.dualRight) this.lightDualSide('right');
+      }
+      this.hoveredPhotoId = null;
+      if (this._reticleVisible) {
+        this._reticleVisible = false;
+        this.onReticleUpdate({ visible: false });
+      }
+      return;
+    }
+
     const showReticle = Boolean(
       hand?.detected && this.mode === 'SCATTER' && this.photoWall.shouldRender()
     );
@@ -660,6 +803,7 @@ export class Experience {
         12,
         36
       );
+      this._lastUserZoomAt = this.elapsed;
     }
   }
 
@@ -782,6 +926,48 @@ export class Experience {
     cu.u_skyBase.value.copy(this.lerpState.skyBase);
     cu.u_skyGlow.value.copy(this.lerpState.skyGlow);
     cu.u_floorHaze.value.copy(this.lerpState.floorHaze);
+  }
+
+  _updateAutoZoom(dt) {
+    const active =
+      this.autoRotate &&
+      this.mode === 'SCATTER' &&
+      this.introCompleted &&
+      !this.photoFireworks.playing &&
+      !this.dualMode &&
+      !this.dragging.size &&
+      !this._handDetected &&
+      !this.hoveredPhotoId &&
+      this.elapsed - this._lastUserZoomAt > 1.2;
+    if (!active) {
+      this._autoZoomSeg = null;
+      return;
+    }
+
+    let seg = this._autoZoomSeg;
+    if (!seg) {
+      const from = clamp(this.targetDistance, 12, 36);
+      const zoomIn = from > 22.5 ? Math.random() < 0.8 : Math.random() < 0.25;
+      const to = zoomIn
+        ? 14.8 + Math.random() * 2.6
+        : 27.5 + Math.random() * 3.6;
+      seg = this._autoZoomSeg = { from, to, t: 0, dur: 2.6 + Math.random() * 2.2 };
+    }
+
+    seg.t += dt;
+    const k = clamp(seg.t / seg.dur, 0, 1);
+    const ease = k * k * (3 - 2 * k);
+    this.targetDistance = seg.from + (seg.to - seg.from) * ease;
+
+    if (k >= 1) {
+      const from = seg.to;
+      // 缩放方向带随机性，形成持续循环的放大/缩小呼吸效果
+      const zoomIn = from > 22.5 ? Math.random() < 0.8 : Math.random() < 0.25;
+      const to = zoomIn
+        ? 14.8 + Math.random() * 2.6
+        : 27.5 + Math.random() * 3.6;
+      this._autoZoomSeg = { from, to, t: 0, dur: 2.6 + Math.random() * 2.2 };
+    }
   }
 
   _updateCamera(frameGlyph = true) {
@@ -951,6 +1137,7 @@ export class Experience {
         const d = Math.hypot(pts[0][0] - pts[1][0], pts[0][1] - pts[1][1]);
         if (this.lastPinchDist) {
           this.targetDistance = clamp(this.targetDistance + (this.lastPinchDist - d) * 0.045, 12, 36);
+          this._lastUserZoomAt = this.elapsed;
         }
         this.lastPinchDist = d;
       }
@@ -959,14 +1146,39 @@ export class Experience {
     this._onPointerUp = (e) => {
       const meta = this.pointerDownMeta;
       if (this.dragging.size === 1 && meta && !meta.moved && performance.now() - meta.t < 320) {
-        if (e.type === 'pointerup') this.onCanvasTap();
+        this._setPointerNDC(e.clientX, e.clientY);
         let handled = false;
+        let glyphHandled = false;
+
+        if (e.type === 'pointerup') {
+          const glyphHit = this._glyphWorldAtNDC(this._ndc.x, this._ndc.y);
+          const inGlyph = Boolean(
+            glyphHit &&
+            this.mode === 'TREE' &&
+            !this.photoFireworks.playing &&
+            this.introProgress >= 0.82 &&
+            glyphHit.x >= -4.45 && glyphHit.x <= 4.45 &&
+            glyphHit.y >= 1.65 && glyphHit.y <= 8.75
+          );
+          if (this.dualMode && inGlyph) {
+            // 双人模式无摄像头兜底：点击左/右半边分别点亮对应的「喜」
+            this.lightDualSide(this._ndc.x < 0 ? 'left' : 'right');
+            glyphHandled = true;
+            handled = true;
+          } else if (inGlyph && !this.dualMode) {
+            this.triggerGlyphEasterEgg(glyphHit);
+            glyphHandled = true;
+            handled = true;
+          }
+          if (!glyphHandled) this.onCanvasTap();
+        }
+
         if (
+          !handled &&
           this.photoWall.shouldRender() &&
           (this.mode === 'SCATTER' || this.mode === 'FOCUS') &&
           this.introProgress >= 0.72
         ) {
-          this._setPointerNDC(e.clientX, e.clientY);
           const hitId = this.resolvePhotoAtNDC(this._ndc.x, this._ndc.y, 4);
           if (this.mode === 'FOCUS') {
             this.exitFocus();
@@ -976,7 +1188,7 @@ export class Experience {
           }
         }
         if (!handled) {
-          this.triggerSparkAtClient(e.clientX, e.clientY);
+          this.triggerSparkAtNDC(this._ndc.x, this._ndc.y);
         }
       }
       this.dragging.delete(e.pointerId);
@@ -987,6 +1199,7 @@ export class Experience {
     this._onWheel = (e) => {
       e.preventDefault();
       this.targetDistance = clamp(this.targetDistance + e.deltaY * 0.013, 12, 36);
+      this._lastUserZoomAt = this.elapsed;
     };
 
     this.canvas.addEventListener('pointerdown', this._onPointerDown);
@@ -1012,7 +1225,7 @@ export class Experience {
         this.introElapsed += dt;
         this.introProgress = Math.min(1, this.introElapsed / this.introDuration);
 
-        if (!this.introHeartBurstDone && this.introProgress >= 0.74) {
+        if (!this.introHeartBurstDone && this.introProgress >= 0.90) {
           this.introHeartBurstDone = true;
           this.sparkBurst.trigger(this._crownVec, this.targetTheme.sparkColors);
           this.glyphParticles.triggerPulse(this._crownVec);
@@ -1031,6 +1244,7 @@ export class Experience {
         const rotSpeed = this.mode === 'SCATTER' ? 0.045 : 0.08;
         this.targetYaw += dt * rotSpeed;
       }
+      this._updateAutoZoom(dt);
 
       const camDamp = 1 - Math.exp(-dt * (this.introProgress < 0.9 ? 3.2 : 11.0));
       this.yaw += (this.targetYaw - this.yaw) * camDamp;
@@ -1047,6 +1261,7 @@ export class Experience {
       const showReady = glyphReady && !this.fireworkCountdown;
       this.photoFireworks.update(dt, showReady, this.renderW, this.renderH, this.targetTheme.accent);
 
+      this._updateDual(dt);
       this._lerpTheme(dt);
       this._updateCamera();
 

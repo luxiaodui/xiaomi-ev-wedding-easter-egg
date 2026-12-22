@@ -526,7 +526,7 @@ export class SoundEngine {
     return false;
   }
 
-  // 合成音效：共 5 种（flip / explode / gather / theme / firework 兜底）
+  // 合成音效：flip / explode / gather / theme / firework / carHorn / salute
   playSfx(type) {
     if (!this.enabled || this.suspendedByPage) return;
     const ctx = this.ctx;
@@ -566,7 +566,70 @@ export class SoundEngine {
       [1568, 1975.5, 2349.3].forEach((f, idx) => {
         this.playBellNote(f, 0.42, 0.12, 0.04 + idx * 0.055, this.sfxGain);
       });
+    } else if (type === 'carHorn') {
+      // 双音喇叭「嘀嘀」：两声短促鸣笛
+      const now = ctx.currentTime;
+      for (const offset of [0, 0.21]) {
+        for (const freq of [415.3, 523.25]) {
+          const osc = ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now + offset);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, now + offset);
+          gain.gain.linearRampToValueAtTime(0.14, now + offset + 0.012);
+          gain.gain.setValueAtTime(0.14, now + offset + 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.17);
+          osc.connect(gain);
+          gain.connect(this.sfxGain);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.18);
+        }
+      }
+    } else if (type === 'salute') {
+      // 礼炮：低频炮响 + 高频星屑钟音
+      const now = ctx.currentTime;
+      const boom = ctx.createOscillator();
+      boom.type = 'sine';
+      boom.frequency.setValueAtTime(165, now);
+      boom.frequency.exponentialRampToValueAtTime(42, now + 0.45);
+      const boomGain = ctx.createGain();
+      boomGain.gain.setValueAtTime(0.30, now);
+      boomGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+      boom.connect(boomGain);
+      boomGain.connect(this.sfxGain);
+      boom.start(now);
+      boom.stop(now + 0.52);
+
+      if (typeof ctx.createBufferSource === 'function' && this.noiseBuffer) {
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.26, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+        if (typeof ctx.createBiquadFilter === 'function') {
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1400, now);
+          noise.connect(filter);
+          filter.connect(noiseGain);
+        } else {
+          noise.connect(noiseGain);
+        }
+        noiseGain.connect(this.sfxGain);
+        noise.start(now);
+      }
+
+      [1318.5, 1568, 2093, 2637].forEach((f, idx) => {
+        this.playBellNote(f, 0.36, 0.09, 0.08 + idx * 0.05, this.sfxGain);
+      });
     }
+  }
+
+  // 点击囍字彩蛋：鸣笛 + 礼炮
+  playGlyphEasterEgg() {
+    if (!this.enabled || this.suspendedByPage) return;
+    this.playSfx('carHorn');
+    this.playSfx('salute');
   }
 
   playFireworkEvent(type, detail = {}) {

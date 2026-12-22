@@ -88,13 +88,14 @@ function layoutText(sender, message, width, height) {
   const mask = document.createElement('canvas');
   const ctx = mask.getContext('2d', { willReadFrequently: true });
   const widthOf = (text) => ctx.measureText(text).width;
-  const preferred = Math.min(width * (width >= 820 ? 0.076 : 0.125), height * 0.132, 118);
+  // 结尾祝福文字放大到约占屏幕 3/4 宽度（4 字「新婚快乐」≈ 屏宽 75%）
+  const preferred = Math.min(width * (width >= 820 ? 0.19 : 0.245), height * 0.42, 520);
   const maxWidth = width * 0.86;
   ctx.font = textFont(preferred);
   const groups = [sender, message].filter(Boolean).map((text) => wrapText(text, maxWidth, preferred, widthOf));
   const widest = Math.max(...groups.flat().map(widthOf));
   const rowCount = groups.reduce((sum, lines) => sum + lines.length, 0);
-  const size = Math.min(preferred, preferred * maxWidth / widest, height * 0.65 / (1.18 * rowCount + 0.30));
+  const size = Math.min(preferred, preferred * maxWidth / widest, height * 0.86 / (1.18 * rowCount + 0.30));
   ctx.font = textFont(size);
   const widths = groups.map((lines) => Math.max(...lines.map(widthOf)));
   const labels = groups.map((lines, i) => sampleText(mask, ctx, lines, size, widths[i]));

@@ -148,6 +148,11 @@ uniform vec3 u_skyAtmo;
 uniform vec3 u_pulseOrigin;
 uniform float u_pulseAge;
 uniform float u_pulseStrength;
+uniform float u_petalBurst;
+uniform float u_dualActive;
+uniform float u_dualSplit;
+uniform float u_dualLeft;
+uniform float u_dualRight;
 
 attribute vec3 aScatterPos;
 attribute vec3 aColorSpec; // x: 主色调索引(0..4), y: 亮度增益, z: 辅助色混合权重
@@ -195,9 +200,13 @@ void main() {
 
   // 1. 囍字模式动态（Y-up）
   if (kind == 5 || kind == 12) {
-    pGlyph.y = mod(position.y - u_time * aSpeed + 38.0, 29.0) - 4.0;
-    pGlyph.x += sin(u_time * 0.39 + aPhase) * 0.85;
-    pGlyph.z += cos(u_time * 0.28 + aPhase * 0.81) * 0.48;
+    // 花瓣雨：u_petalBurst 提升下落速度并横向飘散
+    float rainSpeed = 1.0 + u_petalBurst * 2.7;
+    pGlyph.y = mod(position.y - u_time * aSpeed * rainSpeed + 38.0, 29.0) - 4.0;
+    pGlyph.x += sin(u_time * 0.39 + aPhase) * 0.85
+      + sin(u_time * 1.7 + aPhase * 2.3) * 1.65 * u_petalBurst;
+    pGlyph.z += cos(u_time * 0.28 + aPhase * 0.81) * 0.48
+      + cos(u_time * 1.3 + aPhase * 1.7) * 1.1 * u_petalBurst;
   } else if (kind == 1 || kind == 2 || kind == 3 || kind == 8 || kind == 10 || kind == 11) {
     // 喜字主体保持正面可读，只做轻微呼吸浮动
     pGlyph.z += 0.05 * sin(u_time * 0.7 + aPhase);
@@ -212,16 +221,17 @@ void main() {
     }
   }
 
-  // 2. 开场自底向上螺旋生长动画
+  // 2. 开场「车辆点亮」仪式：车灯先行 → 粒子汇成囍字 → 顶部爱心亮起
   float introFade = 1.0;
   float introLead = 0.0;
   float introScale = 1.0;
+  float dualBoost = 0.0;
 
   if (u_intro < 0.999) {
     if (kind == 4 || kind == 5 || kind == 12) {
       introFade = smoothstep(0.0, 0.22, u_intro);
     } else if (kind == 0 || kind == 6 || kind == 7 || kind == 13 || kind == 14) {
-      float floorP = smoothstep(0.0, 0.38, u_intro);
+      float floorP = smoothstep(0.0, 0.34, u_intro);
       if (floorP <= 0.001) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         gl_PointSize = 0.0;
@@ -232,7 +242,8 @@ void main() {
       introScale = mix(0.45, 1.0, floorP);
     } else {
       float h = clamp((position.y - ${GLYPH_BOTTOM_Y}) / ${GLYPH_HEIGHT}, 0.0, 1.0);
-      float front = smoothstep(0.14, 0.78, u_intro);
+      // 0.24 之后粒子才开始向囍字汇聚，0.86 完全成形，最后 0.86~0.98 留给爱心点亮
+      float front = smoothstep(0.24, 0.86, u_intro);
       float appear = smoothstep(h - 0.07, h + 0.06, front * 1.07);
       if (appear <= 0.001) {
         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -243,8 +254,18 @@ void main() {
       pGlyph.y -= (1.0 - appear) * 0.35;
       introFade = appear;
       introScale = mix(0.35, 1.0, appear);
-      introLead = sin(appear * 3.14159265) * 1.35 * (1.0 - smoothstep(0.76, 0.92, u_intro));
+      introLead = sin(appear * 3.14159265) * 1.35 * (1.0 - smoothstep(0.84, 0.96, u_intro));
     }
+  }
+
+  // 2b. 双人模式：左右两个「喜」分别点亮，最后合体成「囍」
+  if (u_dualActive > 0.5 && glyphBody) {
+    float side = position.x < 0.0 ? -1.0 : 1.0;
+    float lit = side < 0.0 ? u_dualLeft : u_dualRight;
+    pGlyph.x += side * u_dualSplit * 1.15;
+    introFade *= mix(0.10, 1.0, lit);
+    introScale *= mix(0.80, 1.0, lit);
+    dualBoost = lit * 0.85;
   }
 
   // 仅喜字主体粒子重组。数字随相机朝向排列，保留薄薄一层景深。
@@ -312,7 +333,8 @@ void main() {
   }
 
   // 4. 点击 / 捏合触发的 3D 星光脉冲波纹
-  v_rippleBoost = introLead;
+  v_rippleBoost = introLead + dualBoost;
+  if (kind == 5 || kind == 12) v_rippleBoost += u_petalBurst * 1.1;
   if (u_pulseStrength > 0.001 && kind != 4 && kind != 5 && kind != 12) {
     vec3 diff = p - u_pulseOrigin;
     float dist = length(diff);
@@ -349,7 +371,7 @@ void main() {
   else if (kind == 0) sz *= 1.36;
   else if (kind == 13) sz *= 1.15;
   else if (kind == 1) sz *= 1.12;
-  else if (kind == 5) sz *= 1.25;
+  else if (kind == 5) sz *= 1.25 * (1.0 + u_petalBurst * 0.55);
 
   if (v_rippleBoost > 0.01) sz *= 1.0 + min(0.55, v_rippleBoost * 0.30);
 
@@ -362,6 +384,7 @@ void main() {
   gl_PointSize = clamp(sz, 1.5, maxSize);
 
   vec3 col = resolveRoleColor(aColorSpec.x, aColorSpec.z, p.y) * aColorSpec.y * introFade;
+  if (kind == 5 || kind == 12) col *= 1.0 + u_petalBurst * 1.35;
 
   // 利用 modelViewMatrix 第 2 列 + 第 4 列直接求轴心 clip.w，避免额外矩阵乘法
   vec4 axisClip = projectionMatrix * vec4(modelViewMatrix[3].xyz + modelViewMatrix[1].xyz * p.y, 1.0);
@@ -519,6 +542,7 @@ uniform float u_pixelScale;
 uniform float u_scatter;
 uniform float u_intro;
 uniform float u_countdownVisibility;
+uniform float u_heartDual;
 
 out float v_flash;
 
@@ -526,7 +550,8 @@ void main() {
   float morph = smoothstep(0.0, 1.0, u_scatter);
   vec3 p = mix(position, vec3(0.0, ${HEART_SCATTER_HEIGHT}, 0.0), morph);
 
-  float heartP = smoothstep(0.70, 0.92, u_intro) * u_countdownVisibility;
+  // 顶部爱心在囍字成形后（0.85~0.98）亮起；双人模式合体前保持压暗
+  float heartP = smoothstep(0.85, 0.98, u_intro) * u_countdownVisibility * mix(0.16, 1.0, u_heartDual);
   v_flash = heartP;
   if (heartP <= 0.001) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -623,6 +648,7 @@ attribute float aSpeed;
 attribute float aSpin;
 
 uniform float u_scatter;
+uniform float u_petalBurst;
 out float v_defocus;
 out float v_rot;
 out float v_alpha;
@@ -632,8 +658,10 @@ out float v_glow;
 void main() {
   vec3 p = position;
   float drift = u_time * 0.24 + sin(u_time * 0.19) * 0.7;
-  p.y = mod(position.y - u_time * aSpeed + 30.0, 24.0) - 2.5;
-  p.x = mod(position.x + drift * (0.6 + aSpeed * 0.3) + sin(u_time * 0.48 + aPhase) * 1.15 + 14.0, 28.0) - 14.0;
+  float rainSpeed = 1.0 + u_petalBurst * 2.4;
+  p.y = mod(position.y - u_time * aSpeed * rainSpeed + 30.0, 24.0) - 2.5;
+  p.x = mod(position.x + drift * (0.6 + aSpeed * 0.3) + sin(u_time * 0.48 + aPhase) * 1.15
+    + sin(u_time * 1.5 + aPhase * 2.1) * 1.6 * u_petalBurst + 14.0, 28.0) - 14.0;
   p.z = position.z + cos(u_time * 0.36 + aPhase * 0.7) * 0.85;
 
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
@@ -644,12 +672,14 @@ void main() {
     * (1.0 - smoothstep(18.5, 21.3, p.y))
     * smoothstep(3.5, 7.5, clip.w);
   float introFade = smoothstep(0.18, 0.55, u_intro);
-  v_alpha = wrapFade * introFade * (1.0 - smoothstep(12.5, 14.0, abs(p.x)));
+  v_alpha = wrapFade * introFade * (1.0 - smoothstep(12.5, 14.0, abs(p.x)))
+    * (1.0 + u_petalBurst * 0.65);
   v_rot = aPhase + u_time * aSpin;
   v_phase = aPhase;
-  v_glow = (1.0 - u_scatter) * smoothstep(0.4, 0.86, u_intro);
+  v_glow = (1.0 - u_scatter) * smoothstep(0.4, 0.86, u_intro) + u_petalBurst * 0.8;
 
-  gl_PointSize = clamp(aSize / max(clip.w, 0.1), 0.016, 0.078) * u_pixelScale;
+  gl_PointSize = clamp(aSize / max(clip.w, 0.1), 0.016, 0.078) * u_pixelScale
+    * (1.0 + u_petalBurst * 0.35);
 }
 `;
 
@@ -718,6 +748,11 @@ export class GlyphParticles {
       u_pulseOrigin: { value: new THREE.Vector3(0, 4.6, 0) },
       u_pulseAge: { value: 10 },
       u_pulseStrength: { value: 0 },
+      u_petalBurst: { value: 0 },
+      u_dualActive: { value: 0 },
+      u_dualSplit: { value: 0 },
+      u_dualLeft: { value: 1 },
+      u_dualRight: { value: 1 },
     };
 
     this.material = new THREE.ShaderMaterial({
@@ -743,6 +778,7 @@ export class GlyphParticles {
       u_scatter: { value: 0 },
       u_intro: { value: 0 },
       u_countdownVisibility: { value: 1 },
+      u_heartDual: { value: 1 },
       u_heartTint: { value: new THREE.Vector3(...initialTheme.palette[1]) },
       u_heartCore: { value: new THREE.Vector3(...initialTheme.heartCore) },
       u_depthOnly: { value: false },
@@ -799,6 +835,7 @@ export class GlyphParticles {
     const tintMax = Math.max(1, p2[0], p2[1], p2[2]);
     this.bigPetalsUniforms = {
       u_scatter: this.uniforms.u_scatter,
+      u_petalBurst: this.uniforms.u_petalBurst,
       u_time: { value: 0 },
       u_pixelScale: { value: 500 },
       u_intro: { value: 0 },
@@ -1086,6 +1123,20 @@ export class GlyphParticles {
     this.uniforms.u_pulseStrength.value = 1.0;
   }
 
+  // 点击囍字彩蛋：花瓣雨（约 2 秒内自然衰减回常态）
+  triggerPetalRain(strength = 1.0) {
+    this.uniforms.u_petalBurst.value = Math.max(this.uniforms.u_petalBurst.value, strength);
+  }
+
+  // 双人模式：左右「喜」分别点亮，u_dualSplit 控制两侧分开/合体，heartDual 控制顶部爱心明暗
+  setDualState({ active = false, split = 0, left = 1, right = 1, heart = 1 } = {}) {
+    this.uniforms.u_dualActive.value = active ? 1 : 0;
+    this.uniforms.u_dualSplit.value = split;
+    this.uniforms.u_dualLeft.value = left;
+    this.uniforms.u_dualRight.value = right;
+    this.heartUniforms.u_heartDual.value = heart;
+  }
+
   prepareCountdown() {
     this.uniforms.u_digits.value ??= createDigitTexture();
   }
@@ -1121,6 +1172,11 @@ export class GlyphParticles {
         this.uniforms.u_pulseStrength.value = 0;
       }
     }
+
+    if (this.uniforms.u_petalBurst.value > 0.001) {
+      this.uniforms.u_petalBurst.value *= Math.exp(-dt * 0.85);
+      if (this.uniforms.u_petalBurst.value < 0.004) this.uniforms.u_petalBurst.value = 0;
+    }
   }
 
   setLerpedTheme(paletteVectors, heartCore, skyGlow) {
@@ -1141,7 +1197,8 @@ export class GlyphParticles {
 
   heartDepthAtNDC(camera, ndcX, ndcY, width, height, hardwarePointLimit) {
     const u = this.heartUniforms;
-    const reveal = smooth((u.u_intro.value - 0.70) / 0.22) * u.u_countdownVisibility.value;
+    const reveal = smooth((u.u_intro.value - 0.85) / 0.13) * u.u_countdownVisibility.value
+      * (0.16 + 0.84 * u.u_heartDual.value);
     if (reveal <= 0.001) return Infinity;
 
     const heart = this._heartHitPoint.fromBufferAttribute(this.heartGeometry.getAttribute('position'), 0);

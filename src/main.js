@@ -110,6 +110,11 @@ async function start() {
     },
     onReticleUpdate: (st) => controls?.updateReticle(st),
     onCanvasTap: () => landscape?.toggleControls(),
+    onGlyphEasterEgg: () => {
+      sound.playGlyphEasterEgg();
+      controls?.showEasterEggToast();
+    },
+    onDualState: (state) => controls?.handleDualState(state),
     onPhotoFireworksChange: (playing, failed) => {
       controls?.syncPhotoFireworksUI(playing, failed);
       syncPlayback();
@@ -122,8 +127,12 @@ async function start() {
     previewCanvas: document.getElementById('webcam-canvas'),
     onStateChange: (st) => controls?.handleCamState(st),
     onGestureLabel: (text, active) => controls?.handleGestureLabel(text, active),
-    onFireworksGesture: () => controls?.startFireworks(),
+    onFireworksGesture: () => {
+      if (experience.dualMode) return;
+      controls?.startFireworks();
+    },
     onModeCommand: (mode) => {
+      if (experience.dualMode && mode === 'SCATTER') return;
       if (experience.photoFireworks.playing) return;
       if (mode === 'SCATTER' && experience.mode === 'FOCUS') return;
       if (experience.mode !== mode) {

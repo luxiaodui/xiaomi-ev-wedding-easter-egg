@@ -40,7 +40,10 @@ export class Controls {
     this.btnReplay = document.getElementById('btn-replay');
     this.btnMode = document.getElementById('btn-mode');
     this.btnPhotoFireworks = document.getElementById('btn-photo-fireworks');
+    this.btnDual = document.getElementById('btn-dual');
     this.modeLabel = document.getElementById('mode-label');
+    this.easterToast = document.getElementById('easter-toast');
+    this._easterToastTimer = 0;
     this.themeGroup = document.getElementById('theme-group');
     this.selectQuality = document.getElementById('select-quality');
     this.btnCam = document.getElementById('btn-cam');
@@ -116,6 +119,7 @@ export class Controls {
     this.applyThemeUI(this.experience.themeId);
     this.syncRotateUI();
     this.syncModeUI();
+    this.syncDualUI();
     this.syncFullscreenUI();
     this.syncSoundUI();
     this.sound?.setOnChange?.(() => this.syncSoundUI());
@@ -431,11 +435,11 @@ export class Controls {
       const compact = this.experience.mobile || this.viewportW <= 820;
       if (compact) {
         this.hintEl.textContent = this.shared
-          ? '单指旋转 · 双指缩放 · 点击撒星光/照片'
-          : '单指旋转 · 双指缩放 · 点击撒星光 · 点击文字改祝福';
+          ? '单指旋转 · 双指缩放 · 点击囍字触发彩蛋'
+          : '单指旋转 · 双指缩放 · 点击囍字触发彩蛋 · 点击文字改祝福';
       } else {
         this.hintEl.textContent =
-          '拖拽旋转 · 滚轮缩放 · 点击撒星光/照片 · G 抓照片 · Space 暂停 · X 星云/囍';
+          '拖拽旋转 · 滚轮缩放 · 点击囍字触发鸣笛/礼炮/花瓣雨 · G 抓照片 · Space 暂停 · X 星云/囍';
       }
     };
     this._updateHintText();
@@ -501,6 +505,60 @@ export class Controls {
     }
     this.modeLabel.textContent = isScatter ? '聚合成囍' : '星云散开';
     this.btnMode.classList.toggle('active', hideGreeting);
+  }
+
+  syncDualUI(state = null) {
+    if (!this.btnDual) return;
+    const active = Boolean(this.experience.dualMode);
+    this.btnDual.classList.toggle('active', active);
+    this.btnDual.setAttribute('aria-pressed', String(active));
+    this.btnDual.textContent = active ? '双人进行中' : '双人';
+    if (!state) return;
+    this.btnDual.title = state.merged
+      ? '双喜已合体，再次点击退出双人模式'
+      : '双人模式：左右两个「喜」分别点亮后合体成「囍」';
+  }
+
+  handleDualState(state) {
+    this.syncDualUI(state);
+    if (!state?.active) {
+      this._hideEasterToast();
+      return;
+    }
+    this.syncModeUI();
+    if (state.merged) {
+      this.showEasterEggToast('双喜合体 · 囍', 2600);
+    } else if (state.left && state.right) {
+      this.showEasterEggToast('双喜正在合体…', 1500);
+    } else if (state.left) {
+      this.showEasterEggToast('左侧「喜」已点亮 · 等待右侧', 2600);
+    } else if (state.right) {
+      this.showEasterEggToast('右侧「喜」已点亮 · 等待左侧', 2600);
+    } else {
+      this.showEasterEggToast('双人模式：左右手各点亮一个「喜」（也可点击左右半边）', 3200);
+    }
+  }
+
+  showEasterEggToast(message = '鸣笛 · 礼炮 · 花瓣雨', durationMs = 2200) {
+    if (!this.easterToast) {
+      this._showToast(message, durationMs);
+      return;
+    }
+    clearTimeout(this._easterToastTimer);
+    this.easterToast.textContent = message;
+    this.easterToast.classList.remove('hidden', 'show');
+    void this.easterToast.offsetWidth;
+    this.easterToast.classList.add('show');
+    this._easterToastTimer = setTimeout(() => {
+      this.easterToast.classList.remove('show');
+      this.easterToast.classList.add('hidden');
+    }, durationMs);
+  }
+
+  _hideEasterToast() {
+    clearTimeout(this._easterToastTimer);
+    this.easterToast?.classList.remove('show');
+    this.easterToast?.classList.add('hidden');
   }
 
   _syncGreetingVisibility() {
@@ -854,6 +912,13 @@ export class Controls {
         return;
       }
       this.startFireworks();
+    });
+    this.btnDual?.addEventListener('click', () => {
+      const next = !this.experience.dualMode;
+      this.experience.setDualMode(next);
+      this.syncDualUI();
+      this.syncModeUI();
+      this.sound?.playSfx(next ? 'gather' : 'flip');
     });
 
     this.selectQuality.addEventListener('change', (e) => {

@@ -7,6 +7,10 @@ export const ALLOWED_THEMES = new Set([
   'roseGold',
   'champagne',
   'violetDream',
+  'bayBlue',
+  'auroraPurple',
+  'meteorBlue',
+  'wineRed',
 ]);
 
 export const validId = (value) =>

@@ -109,9 +109,124 @@ export const THEMES = {
       [4.1, 3.8, 4.5],
     ],
   },
+  bayBlue: {
+    id: 'bayBlue',
+    name: 'SU7 海湾蓝',
+    swatch: 'linear-gradient(135deg, #9ff2ff 0%, #1c7fd6 100%)',
+    accent: '#8fe6ff',
+    accentSoft: 'rgba(143, 230, 255, 0.24)',
+    palette: [
+      [1.05, 2.35, 3.35], // 0: 海岸青蓝流光
+      [0.42, 1.55, 2.62], // 1: 海湾蓝主体
+      [2.55, 3.20, 3.55], // 2: 浪花银白高光
+      [0.12, 0.62, 1.42], // 3: 深海蓝内体积
+      [1.35, 2.95, 3.85], // 4: 冰蓝星芒点缀
+    ],
+    heartCore: [7.2, 9.6, 10.4],
+    skyBase: [0.003, 0.006, 0.012],
+    skyGlow: [0.005, 0.018, 0.030],
+    floorHaze: [0.010, 0.024, 0.036],
+    ribbonColor: [1.25, 2.45, 3.35],
+    textColor: '#e4f8ff',
+    textShadow: '0 1px 2px #000, 0 0 6px #8fe6ff, 0 0 18px #1c7fd6',
+    sparkColors: [
+      [1.2, 2.8, 4.0],
+      [2.4, 3.6, 4.2],
+      [0.9, 2.0, 3.4],
+    ],
+  },
+  auroraPurple: {
+    id: 'auroraPurple',
+    name: 'SU7 霞光紫',
+    swatch: 'linear-gradient(135deg, #e3b0ff 0%, #ff9a6b 100%)',
+    accent: '#e0b4ff',
+    accentSoft: 'rgba(224, 180, 255, 0.24)',
+    palette: [
+      [2.55, 1.65, 3.25], // 0: 霞光紫粉
+      [2.85, 1.20, 2.35], // 1: 暮色玫紫主体
+      [3.45, 2.85, 3.55], // 2: 霞光珍珠白高光
+      [1.35, 0.58, 1.95], // 3: 暮霭深紫内体积
+      [3.85, 2.35, 2.05], // 4: 日落暖橙点缀
+    ],
+    heartCore: [10.2, 8.0, 9.6],
+    skyBase: [0.009, 0.004, 0.010],
+    skyGlow: [0.024, 0.010, 0.024],
+    floorHaze: [0.028, 0.012, 0.024],
+    ribbonColor: [3.15, 2.05, 3.05],
+    textColor: '#f6e9ff',
+    textShadow: '0 1px 2px #000, 0 0 6px #e0b4ff, 0 0 18px #b75aff',
+    sparkColors: [
+      [3.4, 1.9, 4.2],
+      [4.2, 2.6, 2.0],
+      [3.9, 3.4, 4.4],
+    ],
+  },
+  meteorBlue: {
+    id: 'meteorBlue',
+    name: 'SU7 流星蓝',
+    swatch: 'linear-gradient(135deg, #d6e6ff 0%, #23356e 100%)',
+    accent: '#c7dbff',
+    accentSoft: 'rgba(199, 219, 255, 0.22)',
+    palette: [
+      [1.15, 1.75, 3.25], // 0: 流星蓝银
+      [0.42, 0.82, 2.05], // 1: 午夜深蓝主体
+      [2.70, 3.05, 3.65], // 2: 月银高光
+      [0.14, 0.26, 0.95], // 3: 深空靛蓝内体积
+      [1.85, 2.85, 4.05], // 4: 流星尾焰点缀
+    ],
+    heartCore: [7.4, 8.6, 10.6],
+    skyBase: [0.002, 0.004, 0.010],
+    skyGlow: [0.006, 0.010, 0.028],
+    floorHaze: [0.010, 0.016, 0.034],
+    ribbonColor: [1.35, 2.05, 3.35],
+    textColor: '#e8f0ff',
+    textShadow: '0 1px 2px #000, 0 0 6px #c7dbff, 0 0 18px #3b63c8',
+    sparkColors: [
+      [1.6, 2.2, 4.2],
+      [2.5, 3.4, 4.3],
+      [1.9, 2.6, 3.6],
+    ],
+  },
+  wineRed: {
+    id: 'wineRed',
+    name: 'SU7 酒红色',
+    swatch: 'linear-gradient(135deg, #f0c070 0%, #6e1024 100%)',
+    accent: '#f2c47a',
+    accentSoft: 'rgba(242, 196, 122, 0.24)',
+    palette: [
+      [2.65, 1.65, 0.85], // 0: 香槟金描边
+      [2.05, 0.24, 0.34], // 1: 酒红主体
+      [3.05, 2.45, 2.15], // 2: 珠光暖白高光
+      [0.95, 0.06, 0.12], // 3: 深酒红内体积
+      [3.65, 2.15, 0.95], // 4: 鎏金星芒点缀
+    ],
+    heartCore: [10.2, 8.2, 6.2],
+    skyBase: [0.012, 0.003, 0.005],
+    skyGlow: [0.030, 0.006, 0.010],
+    floorHaze: [0.040, 0.012, 0.012],
+    ribbonColor: [3.05, 1.65, 0.95],
+    textColor: '#ffe8d6',
+    textShadow: '0 1px 2px #000, 0 0 6px #f2c47a, 0 0 18px #a81b32',
+    sparkColors: [
+      [4.0, 2.4, 1.0],
+      [4.2, 1.3, 1.1],
+      [4.3, 3.6, 2.9],
+    ],
+  },
 };
 
-export const THEME_ORDER = ['weddingRed', 'roseGold', 'champagne', 'violetDream'];
+export const THEME_ORDER = [
+  'weddingRed',
+  'roseGold',
+  'champagne',
+  'violetDream',
+  'bayBlue',
+  'auroraPurple',
+  'meteorBlue',
+  'wineRed',
+];
+
+export const CAR_THEME_IDS = ['bayBlue', 'auroraPurple', 'meteorBlue', 'wineRed'];
 
 export const QUALITY_PRESETS = {
   low: {
