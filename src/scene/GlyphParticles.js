@@ -9,7 +9,7 @@ const GLYPH_BOTTOM_Y = 1.85;
 const GLYPH_CENTER_Y = GLYPH_BOTTOM_Y + GLYPH_HEIGHT / 2;
 const GLYPH_ASPECT = 0.62;
 const GLYPH_HALF_SPAN = 0.345;
-const STAR_HEIGHT = 9.55;
+const HEART_HEIGHT = 9.55;
 
 // 单个「喜」字 12 画矩形布局（x: -0.5..0.5，y: 0..1 自下而上），双喜并排组成囍
 const XI_STROKES = [
@@ -140,7 +140,7 @@ uniform float u_scatter;
 uniform float u_scatterTwist;
 uniform float u_countdown;
 uniform float u_countdownRestore;
-uniform bool u_treeVisible;
+uniform bool u_glyphVisible;
 uniform highp sampler2D u_digits;
 uniform float u_intro;
 uniform vec3 u_palette[5];
@@ -184,31 +184,31 @@ vec3 resolveRoleColor(float role, float secondaryBlend, float yPos) {
 
 void main() {
   int kind = int(aKind + 0.5);
-  bool treeBody = kind == 1 || kind == 2 || kind == 3 || kind == 8 || kind == 11
+  bool glyphBody = kind == 1 || kind == 2 || kind == 3 || kind == 8 || kind == 11
     || (kind == 10 && position.y >= 0.4);
-  if (!u_treeVisible && (treeBody || kind == 6)) {
+  if (!u_glyphVisible && (glyphBody || kind == 6)) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     return;
   }
-  vec3 pTree = position;
+  vec3 pGlyph = position;
 
   // 1. 囍字模式动态（Y-up）
   if (kind == 5 || kind == 12) {
-    pTree.y = mod(position.y - u_time * aSpeed + 38.0, 29.0) - 4.0;
-    pTree.x += sin(u_time * 0.39 + aPhase) * 0.85;
-    pTree.z += cos(u_time * 0.28 + aPhase * 0.81) * 0.48;
+    pGlyph.y = mod(position.y - u_time * aSpeed + 38.0, 29.0) - 4.0;
+    pGlyph.x += sin(u_time * 0.39 + aPhase) * 0.85;
+    pGlyph.z += cos(u_time * 0.28 + aPhase * 0.81) * 0.48;
   } else if (kind == 1 || kind == 2 || kind == 3 || kind == 8 || kind == 10 || kind == 11) {
     // 喜字主体保持正面可读，只做轻微呼吸浮动
-    pTree.z += 0.05 * sin(u_time * 0.7 + aPhase);
-    pTree.y += 0.04 * sin(u_time * 0.9 + aPhase * 1.3);
+    pGlyph.z += 0.05 * sin(u_time * 0.7 + aPhase);
+    pGlyph.y += 0.04 * sin(u_time * 0.9 + aPhase * 1.3);
   } else if (kind == 7) {
-    pTree.xz = rot2(pTree.xz, u_time * 0.05);
+    pGlyph.xz = rot2(pGlyph.xz, u_time * 0.05);
   } else if (kind == 0 || kind == 13 || kind == 14) {
-    pTree.xz = rot2(pTree.xz, u_time * 0.014);
+    pGlyph.xz = rot2(pGlyph.xz, u_time * 0.014);
     if (kind == 14) {
-      pTree.y += 0.13 * sin(u_time * aSpeed + aPhase);
-      pTree.xz += 0.18 * vec2(sin(u_time * 0.19 + aPhase), cos(u_time * 0.17 + aPhase));
+      pGlyph.y += 0.13 * sin(u_time * aSpeed + aPhase);
+      pGlyph.xz += 0.18 * vec2(sin(u_time * 0.19 + aPhase), cos(u_time * 0.17 + aPhase));
     }
   }
 
@@ -227,7 +227,7 @@ void main() {
         gl_PointSize = 0.0;
         return;
       }
-      pTree.xz = rot2(pTree.xz * mix(0.06, 1.0, floorP), (1.0 - floorP) * 2.1);
+      pGlyph.xz = rot2(pGlyph.xz * mix(0.06, 1.0, floorP), (1.0 - floorP) * 2.1);
       introFade = floorP;
       introScale = mix(0.45, 1.0, floorP);
     } else {
@@ -239,8 +239,8 @@ void main() {
         gl_PointSize = 0.0;
         return;
       }
-      pTree.xz = rot2(pTree.xz * mix(1.42, 1.0, appear), (1.0 - appear) * 1.9);
-      pTree.y -= (1.0 - appear) * 0.35;
+      pGlyph.xz = rot2(pGlyph.xz * mix(1.42, 1.0, appear), (1.0 - appear) * 1.9);
+      pGlyph.y -= (1.0 - appear) * 0.35;
       introFade = appear;
       introScale = mix(0.35, 1.0, appear);
       introLead = sin(appear * 3.14159265) * 1.35 * (1.0 - smoothstep(0.76, 0.92, u_intro));
@@ -250,7 +250,7 @@ void main() {
   // 仅喜字主体粒子重组。数字随相机朝向排列，保留薄薄一层景深。
   float digitAmount = 0.0;
   float sparkle = 0.0;
-  if (u_countdown >= 0.0 && treeBody) {
+  if (u_countdown >= 0.0 && glyphBody) {
     float phase = min(u_countdown, 2.999);
     int digit = int(phase);
     float seed = fract(aPhase * 19.431 + aSpeed * 0.391);
@@ -272,11 +272,11 @@ void main() {
     target += vec3(cos(aPhase), sin(aPhase * 2.7), sin(aPhase * 1.8)) * sin(fly * 3.14159265) * 0.48;
     vec3 digitPos = vec3(0.0, ${GLYPH_CENTER_Y}, 0.0) + transpose(mat3(modelViewMatrix)) * target;
     digitAmount = (digit == 0 ? fly : 1.0) * (1.0 - u_countdownRestore);
-    pTree = mix(pTree, digitPos, digitAmount);
+    pGlyph = mix(pGlyph, digitPos, digitAmount);
   }
 
   // 3. 喜字 <-> 星云 平滑变形（u_scatter <= 0.001 时直接走快速路径跳过星云运算）
-  vec3 p = pTree;
+  vec3 p = pGlyph;
   float morph = 0.0;
   if (u_scatter > 0.001) {
     morph = smoothstep(0.0, 1.0, u_scatter);
@@ -300,10 +300,10 @@ void main() {
       pScatter.xz = rot2(pScatter.xz, sSpin);
       pScatter.y += 0.18 * sin(u_time * 0.7 + aPhase);
     } else if (kind == 5 || kind == 12) {
-      pScatter.y = pTree.y;
-      pScatter.xz = pTree.xz;
+      pScatter.y = pGlyph.y;
+      pScatter.xz = pGlyph.xz;
     }
-    p = mix(pTree, pScatter, morph);
+    p = mix(pGlyph, pScatter, morph);
     if (kind != 4 && kind != 5 && kind != 12) {
       float swirl = sin(morph * 3.14159265) * u_scatterTwist;
       float radialAtten = clamp(length(p.xz) * 0.16, 0.15, 1.45);
@@ -327,7 +327,7 @@ void main() {
 
   // 4b. 丝带粒子同步流光脉冲
   if ((kind == 1 || kind == 2) && u_intro > 0.85 && morph < 0.85) {
-    float hNorm = clamp((pTree.y - ${GLYPH_BOTTOM_Y}) / ${GLYPH_HEIGHT}, 0.0, 1.0);
+    float hNorm = clamp((pGlyph.y - ${GLYPH_BOTTOM_Y}) / ${GLYPH_HEIGHT}, 0.0, 1.0);
     float c1 = fract(u_time * 0.155);
     float c2 = fract(u_time * 0.155 + 0.5);
     float d1 = hNorm - c1;
@@ -407,7 +407,7 @@ void main() {
 const FRAGMENT_SHADER = /* glsl */ `
 uniform float u_time;
 uniform float u_densityNormalizer;
-uniform vec3 u_starCore;
+uniform vec3 u_heartCore;
 
 in vec3 v_color;
 in float v_phase;
@@ -480,7 +480,7 @@ void main() {
     emission += vec3(1.0, 0.94, 0.95) * 0.50 * exp(-rr * 40.0);
   }
   if (v_rippleBoost > 0.01) {
-    emission += (u_starCore * 0.12 + v_color * 0.72) * glow * v_rippleBoost;
+    emission += (u_heartCore * 0.12 + v_color * 0.72) * glow * v_rippleBoost;
   }
 
   float normalization = (v_kind == 6) ? 1.0 : u_densityNormalizer;
@@ -508,12 +508,12 @@ const HEART_OUTLINE = (() => {
   const half = Math.max(maxX, (maxY - minY) / 2);
   return raw.map(([x, y]) => [x / half, (y - centerY) / half]);
 })();
-const STAR_SCATTER_HEIGHT = 5.1;
-const STAR_UV_SCALE = 1.95;
-const STAR_OUTLINE_SCALE = 0.80;
-const STAR_PIXEL_LIMIT = 224;
+const HEART_SCATTER_HEIGHT = 5.1;
+const HEART_UV_SCALE = 1.95;
+const HEART_OUTLINE_SCALE = 0.80;
+const HEART_PIXEL_LIMIT = 224;
 
-const STAR_VS = /* glsl */ `
+const HEART_VS = /* glsl */ `
 uniform float u_time;
 uniform float u_pixelScale;
 uniform float u_scatter;
@@ -524,28 +524,28 @@ out float v_flash;
 
 void main() {
   float morph = smoothstep(0.0, 1.0, u_scatter);
-  vec3 p = mix(position, vec3(0.0, ${STAR_SCATTER_HEIGHT}, 0.0), morph);
+  vec3 p = mix(position, vec3(0.0, ${HEART_SCATTER_HEIGHT}, 0.0), morph);
 
-  float starP = smoothstep(0.70, 0.92, u_intro) * u_countdownVisibility;
-  v_flash = starP;
-  if (starP <= 0.001) {
+  float heartP = smoothstep(0.70, 0.92, u_intro) * u_countdownVisibility;
+  v_flash = heartP;
+  if (heartP <= 0.001) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
     return;
   }
 
-  float pop = starP * (1.0 + 0.34 * sin(starP * 3.14159265));
+  float pop = heartP * (1.0 + 0.34 * sin(heartP * 3.14159265));
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   gl_Position = clip;
-  float sz = 1.86 * ${STAR_UV_SCALE} * u_pixelScale * pop / max(clip.w, 0.1);
-  gl_PointSize = clamp(sz, 2.0, ${STAR_PIXEL_LIMIT}.0);
+  float sz = 1.86 * ${HEART_UV_SCALE} * u_pixelScale * pop / max(clip.w, 0.1);
+  gl_PointSize = clamp(sz, 2.0, ${HEART_PIXEL_LIMIT}.0);
 }
 `;
 
-const STAR_FS = /* glsl */ `
+const HEART_FS = /* glsl */ `
 uniform float u_time;
-uniform vec3 u_starTint;
-uniform vec3 u_starCore;
+uniform vec3 u_heartTint;
+uniform vec3 u_heartCore;
 uniform bool u_depthOnly;
 
 in float v_flash;
@@ -556,7 +556,7 @@ float heart_sdf(vec2 p) {
   const vec2 v[N] = vec2[N](
     ${HEART_OUTLINE.map(([x, y]) => `vec2(${x.toFixed(8)}, ${y.toFixed(8)})`).join(',\n    ')}
   );
-  p /= ${STAR_OUTLINE_SCALE};
+  p /= ${HEART_OUTLINE_SCALE};
   float d2 = 100.0;
   bool inside = false;
   for (int i = 0; i < N; ++i) {
@@ -571,13 +571,13 @@ float heart_sdf(vec2 p) {
       if (p.x < crossingX) inside = !inside;
     }
   }
-  return ${STAR_OUTLINE_SCALE} * sqrt(d2) * (inside ? -1.0 : 1.0);
+  return ${HEART_OUTLINE_SCALE} * sqrt(d2) * (inside ? -1.0 : 1.0);
 }
 
 void main() {
   if (v_flash <= 0.001) discard;
   vec2 pointCoord = gl_PointCoord * 2.0 - 1.0;
-  vec2 p = vec2(pointCoord.x, -pointCoord.y) * ${STAR_UV_SCALE};
+  vec2 p = vec2(pointCoord.x, -pointCoord.y) * ${HEART_UV_SCALE};
   float sd = heart_sdf(p) - 0.006;
   if (u_depthOnly) {
     if (sd > 0.0) discard;
@@ -588,8 +588,8 @@ void main() {
   float coverage = 1.0 - smoothstep(-aa, aa, sd);
   float center = exp(-dot(p, p) * 5.2);
   float rim = exp(-abs(sd) * 26.0) * coverage;
-  vec3 body = mix(u_starTint * 1.18, u_starCore, center) * coverage;
-  body += (u_starCore * 0.35 + u_starTint * 0.25) * rim;
+  vec3 body = mix(u_heartTint * 1.18, u_heartCore, center) * coverage;
+  body += (u_heartCore * 0.35 + u_heartTint * 0.25) * rim;
 
   float r = length(p);
   float ang = atan(p.y, p.x);
@@ -601,10 +601,10 @@ void main() {
   float edgeFade = (1.0 - smoothstep(1.55, 2.05, r)) * (1.0 - smoothstep(1.65, 2.05, abs(p.x)));
 
   float halo = exp(-max(sd, 0.0) * 6.0) * (1.0 - coverage) * 0.46;
-  vec3 glow = (u_starTint * 0.52 + vec3(0.14)) * halo;
-  glow += (u_starCore * 0.12) * exp(-dot(p, p) * 2.6) * (1.0 - coverage);
-  glow += (u_starTint * 0.22 + u_starCore * 0.07) * (raysPrimary + raysSecondary);
-  glow += (u_starCore * 0.10 + u_starTint * 0.16) * flare;
+  vec3 glow = (u_heartTint * 0.52 + vec3(0.14)) * halo;
+  glow += (u_heartCore * 0.12) * exp(-dot(p, p) * 2.6) * (1.0 - coverage);
+  glow += (u_heartTint * 0.22 + u_heartCore * 0.07) * (raysPrimary + raysSecondary);
+  glow += (u_heartCore * 0.10 + u_heartTint * 0.16) * flare;
   glow *= edgeFade;
   float pulse = (0.94 + 0.06 * sin(u_time * 1.7) + 0.10 * (heartbeat - 0.5)) * v_flash;
   fragColor = vec4((body + glow) * pulse, 1.0);
@@ -692,7 +692,7 @@ void main() {
 }
 `;
 
-export class TreeParticles {
+export class GlyphParticles {
   constructor(initialTheme) {
     this.particleCount = 0;
     this.group = new THREE.Group();
@@ -707,14 +707,14 @@ export class TreeParticles {
       u_scatterTwist: { value: 1.35 },
       u_countdown: { value: -1 },
       u_countdownRestore: { value: 0 },
-      u_treeVisible: { value: true },
+      u_glyphVisible: { value: true },
       u_digits: { value: null },
       u_intro: { value: 0 },
       u_palette: {
         value: initialTheme.palette.map((c) => new THREE.Vector3(c[0], c[1], c[2])),
       },
       u_skyAtmo: { value: new THREE.Vector3(...initialTheme.skyGlow) },
-      u_starCore: { value: new THREE.Vector3(...initialTheme.starCore) },
+      u_heartCore: { value: new THREE.Vector3(...initialTheme.heartCore) },
       u_pulseOrigin: { value: new THREE.Vector3(0, 4.6, 0) },
       u_pulseAge: { value: 10 },
       u_pulseStrength: { value: 0 },
@@ -735,41 +735,41 @@ export class TreeParticles {
     this.points.frustumCulled = false;
 
     // 独立爱心网格
-    this.starGeometry = new THREE.BufferGeometry();
-    this.starGeometry.setAttribute('position', new THREE.Float32BufferAttribute([0, STAR_HEIGHT, 0], 3));
-    this.starUniforms = {
+    this.heartGeometry = new THREE.BufferGeometry();
+    this.heartGeometry.setAttribute('position', new THREE.Float32BufferAttribute([0, HEART_HEIGHT, 0], 3));
+    this.heartUniforms = {
       u_time: { value: 0 },
       u_pixelScale: { value: 500 },
       u_scatter: { value: 0 },
       u_intro: { value: 0 },
       u_countdownVisibility: { value: 1 },
-      u_starTint: { value: new THREE.Vector3(...initialTheme.palette[1]) },
-      u_starCore: { value: new THREE.Vector3(...initialTheme.starCore) },
+      u_heartTint: { value: new THREE.Vector3(...initialTheme.palette[1]) },
+      u_heartCore: { value: new THREE.Vector3(...initialTheme.heartCore) },
       u_depthOnly: { value: false },
     };
-    this.starMaterial = new THREE.ShaderMaterial({
+    this.heartMaterial = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3,
-      uniforms: this.starUniforms,
-      vertexShader: STAR_VS,
-      fragmentShader: STAR_FS,
+      uniforms: this.heartUniforms,
+      vertexShader: HEART_VS,
+      fragmentShader: HEART_FS,
       transparent: true,
       depthWrite: false,
       depthTest: false,
       blending: THREE.AdditiveBlending,
     });
-    this.starPoints = new THREE.Points(this.starGeometry, this.starMaterial);
-    this.starPoints.frustumCulled = false;
-    this._starHitPoint = new THREE.Vector3();
-    // 照片场景先写入星体轮廓的深度，沿用主场景合成好的星光颜色。
-    this.starDepthPoints = new THREE.Points(this.starGeometry, new THREE.ShaderMaterial({
+    this.heartPoints = new THREE.Points(this.heartGeometry, this.heartMaterial);
+    this.heartPoints.frustumCulled = false;
+    this._heartHitPoint = new THREE.Vector3();
+    // 照片场景先写入爱心轮廓的深度，沿用主场景合成好的星光颜色。
+    this.heartDepthPoints = new THREE.Points(this.heartGeometry, new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3,
-      uniforms: { ...this.starUniforms, u_depthOnly: { value: true } },
-      vertexShader: STAR_VS,
-      fragmentShader: STAR_FS,
+      uniforms: { ...this.heartUniforms, u_depthOnly: { value: true } },
+      vertexShader: HEART_VS,
+      fragmentShader: HEART_FS,
       colorWrite: false,
       depthWrite: true,
     }));
-    this.starDepthPoints.frustumCulled = false;
+    this.heartDepthPoints.frustumCulled = false;
 
     // 点缀夜空与前景的大花瓣
     const bigRng = new RNG(992026);
@@ -818,7 +818,7 @@ export class TreeParticles {
     this.bigPetalsPoints.frustumCulled = false;
 
     this.group.add(this.points);
-    this.group.add(this.starPoints);
+    this.group.add(this.heartPoints);
     this.group.add(this.bigPetalsPoints);
   }
 
@@ -1090,10 +1090,10 @@ export class TreeParticles {
     this.uniforms.u_digits.value ??= createDigitTexture();
   }
 
-  setTreeVisible(visible) {
-    this.uniforms.u_treeVisible.value = visible;
-    this.starPoints.visible = visible;
-    this.starDepthPoints.visible = visible;
+  setGlyphVisible(visible) {
+    this.uniforms.u_glyphVisible.value = visible;
+    this.heartPoints.visible = visible;
+    this.heartDepthPoints.visible = visible;
   }
 
   update(dt, elapsed, pixelScale, scatterFactor, introProgress = 1, countdown = -1, countdownRestore = 0) {
@@ -1104,11 +1104,11 @@ export class TreeParticles {
     this.uniforms.u_countdown.value = countdown;
     this.uniforms.u_countdownRestore.value = countdownRestore;
 
-    this.starUniforms.u_time.value = elapsed;
-    this.starUniforms.u_pixelScale.value = pixelScale;
-    this.starUniforms.u_scatter.value = scatterFactor;
-    this.starUniforms.u_intro.value = introProgress;
-    this.starUniforms.u_countdownVisibility.value = 1 - smooth(countdown / 0.58) *
+    this.heartUniforms.u_time.value = elapsed;
+    this.heartUniforms.u_pixelScale.value = pixelScale;
+    this.heartUniforms.u_scatter.value = scatterFactor;
+    this.heartUniforms.u_intro.value = introProgress;
+    this.heartUniforms.u_countdownVisibility.value = 1 - smooth(countdown / 0.58) *
       (1 - smooth(scatterFactor)) * (1 - countdownRestore);
 
     this.bigPetalsUniforms.u_time.value = elapsed;
@@ -1123,41 +1123,41 @@ export class TreeParticles {
     }
   }
 
-  setLerpedTheme(paletteVectors, starBody, starCore, skyGlow) {
+  setLerpedTheme(paletteVectors, heartCore, skyGlow) {
     for (let i = 0; i < 5; i++) {
       this.uniforms.u_palette.value[i].copy(paletteVectors[i]);
     }
     if (skyGlow) {
       this.uniforms.u_skyAtmo.value.copy(skyGlow);
     }
-    this.uniforms.u_starCore.value.copy(starCore);
-    this.starUniforms.u_starTint.value.copy(paletteVectors[1]);
-    this.starUniforms.u_starCore.value.copy(starCore);
+    this.uniforms.u_heartCore.value.copy(heartCore);
+    this.heartUniforms.u_heartTint.value.copy(paletteVectors[1]);
+    this.heartUniforms.u_heartCore.value.copy(heartCore);
 
     const p2 = paletteVectors[2];
     const tintMax = Math.max(1, p2.x, p2.y, p2.z);
     this.bigPetalsUniforms.u_tint.value.set(p2.x / tintMax, p2.y / tintMax, p2.z / tintMax);
   }
 
-  starBodyDepthAtNDC(camera, ndcX, ndcY, width, height, hardwarePointLimit) {
-    const u = this.starUniforms;
+  heartDepthAtNDC(camera, ndcX, ndcY, width, height, hardwarePointLimit) {
+    const u = this.heartUniforms;
     const reveal = smooth((u.u_intro.value - 0.70) / 0.22) * u.u_countdownVisibility.value;
     if (reveal <= 0.001) return Infinity;
 
-    const star = this._starHitPoint.fromBufferAttribute(this.starGeometry.getAttribute('position'), 0);
-    star.y = THREE.MathUtils.lerp(star.y, STAR_SCATTER_HEIGHT, smooth(u.u_scatter.value));
+    const heart = this._heartHitPoint.fromBufferAttribute(this.heartGeometry.getAttribute('position'), 0);
+    heart.y = THREE.MathUtils.lerp(heart.y, HEART_SCATTER_HEIGHT, smooth(u.u_scatter.value));
     camera.updateMatrixWorld();
-    this.starPoints.localToWorld(star).applyMatrix4(camera.matrixWorldInverse);
-    const depth = -star.z;
+    this.heartPoints.localToWorld(heart).applyMatrix4(camera.matrixWorldInverse);
+    const depth = -heart.z;
     if (depth < camera.near || depth > camera.far) return Infinity;
 
-    star.applyMatrix4(camera.projectionMatrix);
+    heart.applyMatrix4(camera.projectionMatrix);
     const pop = reveal * (1 + 0.34 * Math.sin(Math.PI * reveal));
-    const pointSize = clamp(1.62 * STAR_UV_SCALE * u.u_pixelScale.value * pop / Math.max(depth, 0.1),
-      2, Math.min(STAR_PIXEL_LIMIT, hardwarePointLimit));
-    const units = STAR_UV_SCALE / (pointSize * STAR_OUTLINE_SCALE);
-    const x = (ndcX - star.x) * width * units;
-    const y = (ndcY - star.y) * height * units;
+    const pointSize = clamp(1.62 * HEART_UV_SCALE * u.u_pixelScale.value * pop / Math.max(depth, 0.1),
+      2, Math.min(HEART_PIXEL_LIMIT, hardwarePointLimit));
+    const units = HEART_UV_SCALE / (pointSize * HEART_OUTLINE_SCALE);
+    const x = (ndcX - heart.x) * width * units;
+    const y = (ndcY - heart.y) * height * units;
     if (Math.abs(x) > 1 || Math.abs(y) > 1) return Infinity;
 
     // 与深度着色器共用爱心轮廓，爱心范围内仍可命中后方照片。
@@ -1174,9 +1174,9 @@ export class TreeParticles {
     this.uniforms.u_digits.value?.dispose();
     this.geometry.dispose();
     this.material.dispose();
-    this.starGeometry.dispose();
-    this.starMaterial.dispose();
-    this.starDepthPoints.material.dispose();
+    this.heartGeometry.dispose();
+    this.heartMaterial.dispose();
+    this.heartDepthPoints.material.dispose();
     this.bigPetalsGeometry.dispose();
     this.bigPetalsMaterial.dispose();
   }

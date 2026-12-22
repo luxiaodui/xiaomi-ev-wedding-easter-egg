@@ -61,7 +61,7 @@ test('taps toggle the controls during playback in both orientations and playback
   landscape.toggleControls();
   const collapsed = hideToolbar.mock.callCount();
   landscape.setPlaying(false);
-  assert.equal(hideToolbar.mock.callCount(), collapsed + 1);
+  assert.equal(hideToolbar.mock.callCount(), collapsed);
   assert.equal(button.hidden, true);
   assert.equal(classes.has('playback-controls-hidden'), false);
   landscape.toggleControls();

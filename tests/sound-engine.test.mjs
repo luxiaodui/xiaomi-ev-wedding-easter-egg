@@ -109,26 +109,98 @@ function createFakeAudioContextClass(log) {
   };
 }
 
-test('WEDDING_TRACKS defines the 3 switchable tracks with exact tempos, shaker flags, and aligned bars', () => {
-  assert.equal(WEDDING_TRACKS.length, 3);
+test('WEDDING_TRACKS defines the local audio track plus 3 switchable synth tracks with exact tempos, shaker flags, and aligned bars', () => {
+  assert.equal(WEDDING_TRACKS.length, 4);
+  assert.equal(WEDDING_TRACKS[0].id, 'geiNiMen');
+  assert.match(WEDDING_TRACKS[0].name, /给你们/);
+  assert.equal(WEDDING_TRACKS[0].file, './audio/music/gei-ni-men.mp3');
+
+  const synthTracks = WEDDING_TRACKS.slice(1);
   assert.deepEqual(
-    WEDDING_TRACKS.map((t) => [t.tempoMs, t.shaker]),
+    synthTracks.map((t) => [t.tempoMs, t.shaker]),
     [
       [340, false],
       [280, true],
       [320, false],
     ]
   );
-  assert.match(WEDDING_TRACKS[0].name, /Canon in C/);
-  assert.match(WEDDING_TRACKS[1].name, /Bridal Chorus/);
-  assert.match(WEDDING_TRACKS[2].name, /Jasmine Flower/);
+  assert.match(synthTracks[0].name, /Canon in C/);
+  assert.match(synthTracks[1].name, /Bridal Chorus/);
+  assert.match(synthTracks[2].name, /Jasmine Flower/);
 
-  for (const track of WEDDING_TRACKS) {
+  for (const track of synthTracks) {
     assert.equal(track.melody.length % 8, 0);
     const bars = track.melody.length / 8;
     assert.equal(track.chords.length, bars);
     assert.equal(track.bass.length, bars);
   }
+});
+
+test('SoundEngine loops the local audio track through music gain, falls back to a synth track on error, and pauses it when muted', async (t) => {
+  const log = { instances: [], oscillators: [], filters: [], buffersStarted: 0, resumes: 0, suspends: 0, mediaSources: [] };
+  const audios = [];
+  class FakeAudio {
+    constructor(src) {
+      this.src = src;
+      this.loop = false;
+      this.paused = true;
+      this.listeners = {};
+      audios.push(this);
+    }
+    addEventListener(type, cb) {
+      (this.listeners[type] ||= []).push(cb);
+    }
+    play() {
+      this.paused = false;
+      return Promise.resolve();
+    }
+    pause() {
+      this.paused = true;
+    }
+    removeAttribute(name) {
+      if (name === 'src') this.src = '';
+    }
+    load() {}
+  }
+  class FakeAudioContextWithMedia extends createFakeAudioContextClass(log) {
+    createMediaElementSource(el) {
+      const source = { element: el, connectedTo: null, connect(node) { this.connectedTo = node; } };
+      log.mediaSources.push(source);
+      return source;
+    }
+  }
+  globalThis.AudioContext = FakeAudioContextWithMedia;
+  globalThis.Audio = FakeAudio;
+  t.after(() => {
+    delete globalThis.AudioContext;
+    delete globalThis.Audio;
+  });
+
+  const engine = new SoundEngine();
+  t.after(() => engine.dispose());
+  await engine.unlock();
+
+  assert.equal(engine.currentTrack.id, 'geiNiMen');
+  assert.equal(engine.isPlaying, true);
+  assert.equal(audios.length, 1);
+  assert.equal(audios[0].src, './audio/music/gei-ni-men.mp3');
+  assert.equal(audios[0].loop, true);
+  assert.equal(audios[0].paused, false);
+  assert.equal(log.mediaSources[0].connectedTo, engine.musicGain);
+
+  // 静音时暂停音频，重新开启后创建新的音频播放实例
+  assert.equal(await engine.toggle(), false);
+  assert.equal(engine.isPlaying, false);
+  assert.equal(audios[0].paused, true);
+  assert.equal(await engine.toggle(), true);
+  assert.equal(audios.length, 2);
+  assert.equal(audios[1].paused, false);
+
+  // 音频文件加载失败时自动回退到第一首合成曲
+  audios[1].listeners.error[0]();
+  assert.equal(engine.currentTrack.id, 'canonInC');
+  assert.equal(engine.isPlaying, true);
+  assert.equal(audios[1].paused, true);
 });
 
 test('SoundEngine schedules bell melody, warm pad + bass every 8 steps, 5800Hz shaker every 2 steps when enabled, and switches tracks', async (t) => {

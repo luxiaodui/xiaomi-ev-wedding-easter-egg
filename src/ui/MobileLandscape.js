@@ -71,7 +71,7 @@ export function setupMobileLandscape(button, toolbarButton, mobile, hideToolbar 
       entryPosition = null;
     }
     sync();
-    hideToolbar();
+    // 播放状态切换不自动收起工具栏，避免刷新加载完成后按钮被隐藏
   };
 
   const toggleControls = () => {

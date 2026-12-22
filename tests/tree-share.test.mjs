@@ -77,8 +77,8 @@ test('after an ambiguous finish, retries the same session without losing the pub
 
 test('reads a link without touching browser credentials and keeps the GitHub Pages subpath', async () => {
   const shareId = '95c39200-6ebb-4ee8-8fd1-fc323b236d3b';
-  const url = treeShareUrl(shareId, 'https://example.com/galaxy-christmas-tree/?old=1#photos');
-  assert.equal(url, 'https://example.com/galaxy-christmas-tree/?s=' + shareId);
+  const url = treeShareUrl(shareId, 'https://example.com/xiaomi-ev-wedding-easter-egg/?old=1#photos');
+  assert.equal(url, 'https://example.com/xiaomi-ev-wedding-easter-egg/?s=' + shareId);
   const complete = { ...snapshot, photos: [{ id: 'photo-1-0', url: 'https://img.example/a.jpg' }] };
   const read = await readTreeShare(shareId, { request: async (input) => {
     assert.deepEqual(input, { action: 'read', shareId });
@@ -91,11 +91,11 @@ test('keeps platform access credentials in the share link while dropping stale b
   const shareId = '95c39200-6ebb-4ee8-8fd1-fc323b236d3b';
   const url = treeShareUrl(
     shareId,
-    'https://galaxy-christmas-tree-35067.app.workbuddy.host/?sharecode=JFZ37IMWDS&old=1#photos'
+    'https://xiaomi-ev-wedding-easter-egg-35067.app.workbuddy.host/?sharecode=JFZ37IMWDS&old=1#photos'
   );
   assert.equal(
     url,
-    'https://galaxy-christmas-tree-35067.app.workbuddy.host/?sharecode=JFZ37IMWDS&s=' + shareId
+    'https://xiaomi-ev-wedding-easter-egg-35067.app.workbuddy.host/?sharecode=JFZ37IMWDS&s=' + shareId
   );
   assert.ok(url.includes('sharecode=JFZ37IMWDS'), 'sharecode 必须保留，否则对方扫码会 403');
   assert.ok(!url.includes('old=1'), '历史业务参数应被清理');
@@ -104,8 +104,8 @@ test('keeps platform access credentials in the share link while dropping stale b
 
 test('share link without platform credentials stays clean', () => {
   const shareId = '95c39200-6ebb-4ee8-8fd1-fc323b236d3b';
-  const url = treeShareUrl(shareId, 'https://tree.guessv.com/?old=1');
-  assert.equal(url, 'https://tree.guessv.com/?s=' + shareId);
+  const url = treeShareUrl(shareId, 'https://example.com/?old=1');
+  assert.equal(url, 'https://example.com/?s=' + shareId);
 });
 
 test('begin filters out missing storage objects from uploadedIds and keeps existing ones', async () => {

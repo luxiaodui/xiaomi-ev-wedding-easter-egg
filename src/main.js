@@ -50,6 +50,8 @@ function showFatalError(msg) {
 
 async function start() {
   const sound = new SoundEngine({ deferStart: true });
+  // 页面加载即尝试自动播放：浏览器允许自动播放（如已授予声音权限）时刷新即可出声
+  sound.unlock({ fromGesture: false }).catch(() => {});
   const tryUnlockAudio = (e) => {
     if (e.target?.closest?.('#btn-sound, #btn-music-next')) return;
     sound.unlock({ fromGesture: true });
@@ -162,7 +164,7 @@ async function start() {
   );
   syncPlayback();
   controls.updateStatus({
-    count: experience.treeParticles.particleCount,
+    count: experience.glyphParticles.particleCount,
     mode: experience.mode,
     theme: experience.targetTheme.name,
   });

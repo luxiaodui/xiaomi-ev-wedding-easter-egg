@@ -142,11 +142,12 @@ export class Controls {
         blessing: this.blessing,
         themeId: this.experience.themeId,
         photos: this.experience.photoWall.items.map((photo) => photo.dataUrl),
-        captureTree: () => this.experience.captureTreePosterFrame(),
+        captureTree: () => this.experience.captureGlyphPosterFrame(),
       }));
     }
 
-    this.setToolbarHidden(true);
+    // 默认展开工具栏，加载后即可直接点击按钮（同时作为首次交互解锁音频播放）
+    this.setToolbarHidden(false);
   }
 
   _loadBlessing() {

@@ -1,20 +1,20 @@
-# Galaxy Wedding · 星河粒子婚礼囍字
+# 小米汽车婚礼彩蛋 · Xiaomi EV Wedding Easter Egg
 
 > 一个可在浏览器中直接运行的互动 3D 婚礼囍字：8 万+ 星河粒子、摄像头手势控制、照片粒子烟花、可编辑祝福文字、3D 圆形照片画廊，以及免登录二维码分享。
 
-**在线体验：** <https://gift.guessv.com> · 备用：<https://galaxy-christmas-tree.pages.dev>
+**在线体验：** <https://luxiaodui.github.io/xiaomi-ev-wedding-easter-egg/>
 
 ---
 
 ## 一、效果预览
 
-| 星河圣诞树与绚丽烟花 | 定制粒子文字烟花祝福 |
+| 囍字星河 · 中式红金 | 玫瑰粉金 · 主题切换 |
 | :---: | :---: |
-| <img src="./docs/images/preview-tree-fireworks.jpg" alt="星河圣诞树与绚丽烟花" width="420" /> | <img src="./docs/images/preview-blessing-text.jpg" alt="定制粒子文字烟花祝福" width="420" /> |
+| <img src="./docs/images/preview-xi-redgold.jpg" alt="囍字星河与金色光环" width="420" /> | <img src="./docs/images/preview-rose-gold.jpg" alt="玫瑰粉金主题囍字" width="420" /> |
 
-| 纯粒子烟花秀 · 星河绽放 | 星云散开 · 漫天流萤 |
+| 星云散开 · 漫天流萤 | 定制粒子文字烟花祝福 |
 | :---: | :---: |
-| <img src="./docs/images/preview-fireworks-particles.jpg" alt="纯粒子烟花秀" width="420" /> | <img src="./docs/images/preview-nebula-scatter.jpg" alt="星云散开" width="420" /> |
+| <img src="./docs/images/preview-nebula-scatter.jpg" alt="星云散开" width="420" /> | <img src="./docs/images/preview-blessing-text.jpg" alt="定制粒子文字烟花祝福" width="420" /> |
 
 ---
 
@@ -44,7 +44,7 @@
 
 ### 3. 音乐与音效
 
-- 内置 3 首可切换婚礼曲目：`Canon in C 星河卡农`、`Bridal Chorus 婚礼进行曲`、`Jasmine Flower 茉莉花`。
+- 默认优先播放本地音频 `public/audio/music/gei-ni-men.mp3`（《给你们》，需自备有版权的音频文件；缺失时自动回退到合成曲），并保留 3 首可切换的合成婚礼曲目：`Canon in C 星河卡农`、`Bridal Chorus 婚礼进行曲`、`Jasmine Flower 茉莉花`。
 - 采用钟琴音色、Warm Pad 三和弦与沙锤铃音动态合成，支持一键切歌。
 - 真实录制的烟花升空、空中炸响与噼啪尾音立体声样本，以及翻页、散开、聚合、切主题等交互音效。
 - 统一默认开启按钮，等待粒子首帧渲染后同步起播；适配 iOS 静音键播放会话与微信内置浏览器解锁。
@@ -66,7 +66,7 @@
 - 从「照片」挂件点击「分享婚礼」，选择照片或纯文字祝福即可生成免登录分享二维码。
 - 支持一键保存海报 / 移动端系统分享。
 - 本浏览器可在「管理分享」中重新打开二维码或撤销链接。
-- 分享链接形如 `https://gift.guessv.com/?s=<shareId>`，无需任何附加参数。
+- 分享链接形如 `https://luxiaodui.github.io/xiaomi-ev-wedding-easter-egg/?s=<shareId>`，无需任何附加参数。
 
 ### 7. 移动端适配
 
@@ -104,18 +104,18 @@
 ## 四、技术架构
 
 ```
-galaxy-christmas-tree/
+xiaomi-ev-wedding-easter-egg/
 ├── index.html                     入口页面与各类弹窗
 ├── src/
 │   ├── main.js                    应用装配
 │   ├── style.css                  全局样式
 │   ├── config/
 │   │   ├── themes.js              4 套星河主题配色
-│   │   ├── tracks.js              3 首婚礼曲定义
+│   │   ├── tracks.js              婚礼曲目定义（本地音频 + 3 首合成曲）
 │   │   └── supabase.js            分享后端连接配置
 │   ├── scene/
 │   │   ├── Experience.js          场景总控：渲染循环 / 形态切换 / 烟花调度
-│   │   ├── TreeParticles.js       树体粒子系统（核心）
+│   │   ├── GlyphParticles.js      囍字粒子系统（核心）
 │   │   ├── PhotoFireworks.js      照片粒子烟花
 │   │   ├── PhotoWall.js           圆形流金照片画廊
 │   │   ├── RibbonMesh.js          螺旋绸带
@@ -136,6 +136,7 @@ galaxy-christmas-tree/
 │   └── audio/SoundEngine.js       婚礼曲合成 + 烟花音效
 ├── public/
 │   ├── audio/fireworks/           烟花音效样本
+│   ├── audio/music/               本地背景音乐（放入 gei-ni-men.mp3 即生效）
 │   └── mediapipe/                 手部模型 + wasm（本地托管）
 ├── supabase/                      分享后端部署清单
 │   ├── tree-share.sql             8 张表 + 事务 RPC + 私有存储桶
@@ -145,7 +146,7 @@ galaxy-christmas-tree/
 └── docs/images/                   效果预览图
 ```
 
-**技术栈**：Vite · Three.js（WebGL2 / GLSL ES 3.00）· MediaPipe Tasks Vision · Supabase（PostgreSQL + Storage + Edge Functions）· Cloudflare Pages。
+**技术栈**：Vite · Three.js（WebGL2 / GLSL ES 3.00）· MediaPipe Tasks Vision · Supabase（PostgreSQL + Storage + Edge Functions）· GitHub Pages。
 
 ---
 
@@ -170,18 +171,6 @@ npm run test:e2e # 分享链路端到端验证（需配置后端）
 
 - 后端部署步骤见 [supabase/README.md](./supabase/README.md)
 - 完整部署与验证记录见 [部署说明.md](./部署说明.md)
-- 静态站点托管于 Cloudflare Pages，短域名 `gift.guessv.com` 通过 CNAME 绑定
+- 静态站点托管于 GitHub Pages，推送 `main` 分支后由 GitHub Actions 自动构建发布
 
 **配额**：全站照片累计 900MB、单浏览器 20MB、单文件 300KB、单次分享最多 25 张。
-
----
-
-## 七、支持作者
-
-做这个真的花了不少心思～如果这份婚礼祝福，给你或者你在乎的人带去了一点浪漫和快乐，那我就太开心了。要是你觉得还不错，扫下面的码请我喝杯咖啡，就是对我最大的鼓励啦，谢谢你玩过它！
-
-<img src="./docs/images/support-qr.jpg" alt="支持作者·支付宝收款码" width="220" />
-
----
-
-粒子效果作者：GitHub 仓库 `github.com/zwxll` · 抖音号 `Vvxxx1223`

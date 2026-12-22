@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { THEMES, QUALITY_PRESETS } from '../config/themes.js';
-import { TreeParticles } from './TreeParticles.js';
+import { GlyphParticles } from './GlyphParticles.js';
 import { RibbonMesh } from './RibbonMesh.js';
 import { SparkBurst } from './SparkBurst.js';
 import { ShootingStar } from './ShootingStar.js';
@@ -105,8 +105,7 @@ export class Experience {
 
     this.lerpState = {
       palette: this.targetTheme.palette.map((c) => new THREE.Vector3(...c)),
-      starBody: new THREE.Vector3(...this.targetTheme.starBody),
-      starCore: new THREE.Vector3(...this.targetTheme.starCore),
+      heartCore: new THREE.Vector3(...this.targetTheme.heartCore),
       skyBase: new THREE.Vector3(...this.targetTheme.skyBase),
       skyGlow: new THREE.Vector3(...this.targetTheme.skyGlow),
       floorHaze: new THREE.Vector3(...this.targetTheme.floorHaze),
@@ -130,7 +129,7 @@ export class Experience {
     this.introDuration = 3.6;
     this.introElapsed = 0;
     this.introProgress = 0;
-    this.introStarBurstDone = false;
+    this.introHeartBurstDone = false;
     this.introUiRevealed = false;
     this.introCompleted = false;
 
@@ -203,7 +202,7 @@ export class Experience {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.autoClear = false;
     const gl = this.renderer.getContext();
-    this.starPointLimit = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
+    this.heartPointLimit = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
   }
 
   _initScene() {
@@ -211,14 +210,14 @@ export class Experience {
     this.photoScene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(47, 1, 0.1, 180);
 
-    this.treeParticles = new TreeParticles(this.targetTheme);
+    this.glyphParticles = new GlyphParticles(this.targetTheme);
     this.ribbonMesh = new RibbonMesh(this.targetTheme);
     this.sparkBurst = new SparkBurst();
     this.shootingStars = [1.5, 4, 6.5].map((delay) => new ShootingStar(delay));
     this.photoWall = new PhotoWall(this.renderer);
     this.photoFireworks = new PhotoFireworks((playing, failed, completion) => {
       if (completion) {
-        // 照片烟花期间树体已隐藏，结束时直接展示散开的粒子。
+        // 照片烟花期间囍字粒子已隐藏，结束时直接展示散开的粒子。
         if (completion.hadPhotos) this.scatterFactor = 1;
         this.setMode('SCATTER');
       } else if (!playing && this.fireworkCountdown) {
@@ -227,11 +226,11 @@ export class Experience {
       this.onPhotoFireworksChange(playing, failed);
     }, undefined, this.playFireworksWithoutPhotos, this.onFireworkSound);
 
-    this.scene.add(this.treeParticles.group);
+    this.scene.add(this.glyphParticles.group);
     this.scene.add(this.ribbonMesh.mesh);
     this.scene.add(this.sparkBurst.points);
     this.scene.add(...this.shootingStars.map((star) => star.mesh));
-    this.photoScene.add(this.treeParticles.starDepthPoints);
+    this.photoScene.add(this.glyphParticles.heartDepthPoints);
     this.photoScene.add(this.photoWall.group);
   }
 
@@ -319,7 +318,7 @@ export class Experience {
 
   _emitStatus(ms) {
     this.onStatus({
-      count: this.treeParticles.particleCount,
+      count: this.glyphParticles.particleCount,
       ms,
       mode: this.mode,
       theme: this.targetTheme.name,
@@ -332,7 +331,7 @@ export class Experience {
     this.quality = preset.id;
     const scale = this.mobile ? preset.scaleMobile : preset.scaleDesktop;
     const t0 = performance.now();
-    const count = this.treeParticles.rebuild(scale, preset.sizeBoost);
+    const count = this.glyphParticles.rebuild(scale, preset.sizeBoost);
     const ms = Math.round(performance.now() - t0);
     this._resize();
     this.onStatus({
@@ -375,7 +374,7 @@ export class Experience {
 
   startCountdown() {
     if (this.mode !== 'TREE') return;
-    this.treeParticles.prepareCountdown();
+    this.glyphParticles.prepareCountdown();
     this.countdownElapsed = 0;
     this.countdownReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -393,10 +392,10 @@ export class Experience {
     this.fireworkCountdown = false;
   }
 
-  _advanceCountdown(dt, treeReady) {
+  _advanceCountdown(dt, glyphReady) {
     if (!this.fireworkCountdown) return;
     if (this.countdownElapsed === null) {
-      if (treeReady) this.startCountdown();
+      if (glyphReady) this.startCountdown();
       return;
     }
     this.countdownElapsed += dt;
@@ -404,7 +403,7 @@ export class Experience {
     if (this.countdownElapsed >= end) this.cancelCountdown();
   }
 
-  _updateTree(dt, pixelScale) {
+  _updateGlyph(dt, pixelScale) {
     const phase = this.countdownElapsed ?? -1;
     const restore = this.fireworkCountdown ? THREE.MathUtils.smoothstep(phase, 3, FIREWORK_COUNTDOWN_END) : 0;
     let countdown = Math.min(3, phase);
@@ -412,14 +411,14 @@ export class Experience {
       countdown = Math.min(3, Math.floor(countdown) + 0.75);
     }
     const ornamentScatter = Math.max(this.scatterFactor, clamp(countdown / 0.65, 0, 1) * (1 - restore));
-    this.treeParticles.update(dt, this.elapsed, pixelScale, this.scatterFactor, this.introProgress, countdown, restore);
+    this.glyphParticles.update(dt, this.elapsed, pixelScale, this.scatterFactor, this.introProgress, countdown, restore);
     this.ribbonMesh.update(this.elapsed, ornamentScatter, this.lerpState.ribbonColor, this.introProgress);
   }
 
   resolvePhotoAtNDC(ndcX, ndcY, padding = 0) {
-    const starDepth = this.treeParticles.starBodyDepthAtNDC(this.camera, ndcX, ndcY,
-      this.renderW, this.renderH, this.starPointLimit);
-    return this.photoWall.pickAtScreenPoint(this.camera, ndcX, ndcY, this.canvas.clientHeight, padding, starDepth);
+    const heartDepth = this.glyphParticles.heartDepthAtNDC(this.camera, ndcX, ndcY,
+      this.renderW, this.renderH, this.heartPointLimit);
+    return this.photoWall.pickAtScreenPoint(this.camera, ndcX, ndcY, this.canvas.clientHeight, padding, heartDepth);
   }
 
   resolveHandPhotoAtNDC(ndcX, ndcY) {
@@ -506,7 +505,7 @@ export class Experience {
     this.setMode('TREE');
     this.introElapsed = 0;
     this.introProgress = 0;
-    this.introStarBurstDone = false;
+    this.introHeartBurstDone = false;
     this.introUiRevealed = false;
     this.introCompleted = false;
     const baseDist = this._defaultDistance();
@@ -548,7 +547,7 @@ export class Experience {
     }
 
     this.sparkBurst.trigger(this._hitPoint, this.targetTheme.sparkColors);
-    this.treeParticles.triggerPulse(this._hitPoint);
+    this.glyphParticles.triggerPulse(this._hitPoint);
     this.onSpark(this._hitPoint);
   }
 
@@ -664,7 +663,7 @@ export class Experience {
     }
   }
 
-  captureTreePosterFrame() {
+  captureGlyphPosterFrame() {
     const prevYaw = this.yaw;
     const prevPitch = this.pitch;
     const prevDist = this.distance;
@@ -682,7 +681,7 @@ export class Experience {
       this.scatterFactor = 0;
       this.introProgress = 1;
       this.photoWall.setVisible(false);
-      this.treeParticles.update(0, this.elapsed, pixelScale, 0, 1);
+      this.glyphParticles.update(0, this.elapsed, pixelScale, 0, 1);
       this.ribbonMesh.update(this.elapsed, 0, this.lerpState.ribbonColor, 1);
       this._updateCamera(false);
       this._renderFrame(false);
@@ -704,7 +703,7 @@ export class Experience {
       this.photoWall.visible = prevPhotoVisible;
       this.photoWall.anyOpacityVisible = prevAnyOpacity;
       this.photoWall.group.visible = prevGroupVisible;
-      this._updateTree(0, pixelScale);
+      this._updateGlyph(0, pixelScale);
       this._updateCamera();
       this._renderFrame();
     }
@@ -767,17 +766,15 @@ export class Experience {
       tmp.set(t.palette[i][0], t.palette[i][1], t.palette[i][2]);
       this.lerpState.palette[i].lerp(tmp, k);
     }
-    this.lerpState.starBody.lerp(tmp.set(...t.starBody), k);
-    this.lerpState.starCore.lerp(tmp.set(...t.starCore), k);
+    this.lerpState.heartCore.lerp(tmp.set(...t.heartCore), k);
     this.lerpState.skyBase.lerp(tmp.set(...t.skyBase), k);
     this.lerpState.skyGlow.lerp(tmp.set(...t.skyGlow), k);
     this.lerpState.floorHaze.lerp(tmp.set(...t.floorHaze), k);
     this.lerpState.ribbonColor.lerp(tmp.set(...t.ribbonColor), k);
 
-    this.treeParticles.setLerpedTheme(
+    this.glyphParticles.setLerpedTheme(
       this.lerpState.palette,
-      this.lerpState.starBody,
-      this.lerpState.starCore,
+      this.lerpState.heartCore,
       this.lerpState.skyGlow
     );
 
@@ -787,14 +784,14 @@ export class Experience {
     cu.u_floorHaze.value.copy(this.lerpState.floorHaze);
   }
 
-  _updateCamera(frameTree = true) {
+  _updateCamera(frameGlyph = true) {
     const cp = Math.cos(this.pitch);
     const sp = Math.sin(this.pitch);
     const cy = Math.cos(this.yaw);
     const sy = Math.sin(this.yaw);
 
     const targetY = this._isPortraitPhone() ? 5.15 : 5.0;
-    const wide = frameTree && !this.mobile && window.innerWidth > 820
+    const wide = frameGlyph && !this.mobile && window.innerWidth > 820
       ? clamp((this.camera.aspect - 1.1) / 0.45, 0, 1)
       : 0;
     const distance = this.distance / (1 + 0.12 * wide * (1 - this.scatterFactor));
@@ -851,9 +848,9 @@ export class Experience {
   }
 
   _renderFrame(drawPhotoFireworks = true) {
-    const hideTree = drawPhotoFireworks && this.photoFireworks.hasPhotos && !this.fireworkCountdown;
-    this.treeParticles.setTreeVisible(!hideTree);
-    this.ribbonMesh.mesh.visible = !hideTree;
+    const hideGlyph = drawPhotoFireworks && this.photoFireworks.hasPhotos && !this.fireworkCountdown;
+    this.glyphParticles.setGlyphVisible(!hideGlyph);
+    this.ribbonMesh.mesh.visible = !hideGlyph;
 
     // 1. 场景主渲染 -> mainTarget
     this.renderer.setRenderTarget(this.mainTarget);
@@ -890,8 +887,8 @@ export class Experience {
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.postScene, this.postCamera);
 
-    // 6. 独立渲染 3D 照片挂件（绕过 Bloom 与色调映射，树形态下完全跳过零开销）
-    if (!hideTree && this.photoWall.shouldRender()) {
+    // 6. 独立渲染 3D 照片挂件（绕过 Bloom 与色调映射，囍字形态下完全跳过零开销）
+    if (!hideGlyph && this.photoWall.shouldRender()) {
       this.renderer.clearDepth();
       this.renderer.render(this.photoScene, this.camera);
     }
@@ -1015,10 +1012,10 @@ export class Experience {
         this.introElapsed += dt;
         this.introProgress = Math.min(1, this.introElapsed / this.introDuration);
 
-        if (!this.introStarBurstDone && this.introProgress >= 0.74) {
-          this.introStarBurstDone = true;
+        if (!this.introHeartBurstDone && this.introProgress >= 0.74) {
+          this.introHeartBurstDone = true;
           this.sparkBurst.trigger(this._crownVec, this.targetTheme.sparkColors);
-          this.treeParticles.triggerPulse(this._crownVec);
+          this.glyphParticles.triggerPulse(this._crownVec);
         }
         if (!this.introUiRevealed && this.introProgress >= 0.72) {
           this.introUiRevealed = true;
@@ -1045,9 +1042,9 @@ export class Experience {
           ? 1.0
           : 0.0;
       this.scatterFactor += (targetScatter - this.scatterFactor) * (1 - Math.exp(-dt * 3.4));
-      const treeReady = this.introCompleted && this.scatterFactor < 0.03;
-      this._advanceCountdown(dt, treeReady);
-      const showReady = treeReady && !this.fireworkCountdown;
+      const glyphReady = this.introCompleted && this.scatterFactor < 0.03;
+      this._advanceCountdown(dt, glyphReady);
+      const showReady = glyphReady && !this.fireworkCountdown;
       this.photoFireworks.update(dt, showReady, this.renderW, this.renderH, this.targetTheme.accent);
 
       this._lerpTheme(dt);
@@ -1055,7 +1052,7 @@ export class Experience {
 
       const pixelScale = (this.renderH * 0.5) / Math.tan((47 * Math.PI) / 360);
       this.compositeMat.uniforms.u_time.value = this.elapsed;
-      this._updateTree(dt, pixelScale);
+      this._updateGlyph(dt, pixelScale);
       this.sparkBurst.update(dt, pixelScale);
       for (const star of this.shootingStars) {
         star.update(dt, this.camera, this.introProgress, this.lerpState.ribbonColor);
@@ -1108,7 +1105,7 @@ export class Experience {
     this.blurMat.dispose();
     this.compositeMat.dispose();
     this.quadMesh.geometry.dispose();
-    this.treeParticles.dispose();
+    this.glyphParticles.dispose();
     this.ribbonMesh.dispose();
     this.sparkBurst.dispose();
     for (const star of this.shootingStars) star.dispose();

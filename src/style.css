@@ -1309,7 +1309,6 @@ a.tool-btn {
 }
 
 body.intro-pending .greeting,
-body.intro-pending:not(.mobile-playback) .toolbar,
 body.intro-pending:not(.mobile-playback) .toolbar-restore,
 body.intro-pending .hint,
 body.intro-pending .status,

@@ -1,5 +1,12 @@
-// 3 首可切换内置婚礼曲目（C 大调，每小节 8 拍对齐和弦铺底与低音）
+// 可切换婚礼曲目：本地音频文件曲目 + 3 首 WebAudio 合成曲（C 大调，每小节 8 拍对齐和弦铺底与低音）
+// 本地音频放入 public/audio/music/ 即可生效；文件缺失时自动回退到下一首合成曲。
 export const WEDDING_TRACKS = [
+  {
+    id: 'geiNiMen',
+    name: '🎵 给你们（张宇）',
+    file: './audio/music/gei-ni-men.mp3',
+    loop: true,
+  },
   {
     id: 'canonInC',
     name: '💍 Canon in C 星河卡农',

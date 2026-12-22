@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PhotoFireworks, fireworkPhotoLayout, sampleFireworkImage } from '../src/scene/PhotoFireworks.js';
 import { Experience } from '../src/scene/Experience.js';
-import { TreeParticles } from '../src/scene/TreeParticles.js';
+import { GlyphParticles } from '../src/scene/GlyphParticles.js';
 import { THEMES } from '../src/config/themes.js';
 import { Controls } from '../src/ui/Controls.js';
 
@@ -291,7 +291,7 @@ test('a photo show waits for the tree and ends the particle countdown at three s
       hasPhotos: true,
       start(...args) { startArgs = args; return true; },
     },
-    treeParticles: { prepareCountdown: () => prepared++ },
+    glyphParticles: { prepareCountdown: () => prepared++ },
     setMode(mode) { this.mode = mode; modes.push(mode); this.cancelCountdown(); },
   });
   assert.equal(experience.startPhotoFireworks(), true);
@@ -321,7 +321,7 @@ test('a photo show waits for the tree and ends the particle countdown at three s
   assert.equal(experience.fireworkCountdown, false);
 });
 
-test('the render path hides the tree during photo fireworks and restores it for posters and after the show', () => {
+test('the render path hides the glyph particles during photo fireworks and restores them for posters and after the show', () => {
   const scenes = [];
   const experience = Object.assign(Object.create(Experience.prototype), {
     scene: {}, postScene: {}, photoScene: {},
@@ -333,34 +333,34 @@ test('the render path hides the tree during photo fireworks and restores it for 
     compositeMat: { uniforms: { u_scene: {}, u_bloom: {} } },
     quadMesh: {},
     ribbonMesh: { mesh: { visible: true } },
-    treeParticles: new TreeParticles(THEMES.weddingRed),
+    glyphParticles: new GlyphParticles(THEMES.weddingRed),
     photoWall: { shouldRender: () => true },
     photoFireworks: { hasPhotos: true, scene: { visible: true } },
     fireworkCountdown: true,
   });
   experience._renderFrame();
-  assert.equal(experience.treeParticles.starPoints.visible, true);
+  assert.equal(experience.glyphParticles.heartPoints.visible, true);
 
   experience.fireworkCountdown = false;
   scenes.length = 0;
   experience._renderFrame();
-  assert.equal(experience.treeParticles.starPoints.visible, false);
-  assert.equal(experience.treeParticles.starDepthPoints.visible, false);
-  assert.equal(experience.treeParticles.uniforms.u_treeVisible.value, false);
-  assert.equal(experience.treeParticles.bigPetalsPoints.visible, true);
+  assert.equal(experience.glyphParticles.heartPoints.visible, false);
+  assert.equal(experience.glyphParticles.heartDepthPoints.visible, false);
+  assert.equal(experience.glyphParticles.uniforms.u_glyphVisible.value, false);
+  assert.equal(experience.glyphParticles.bigPetalsPoints.visible, true);
   assert.equal(experience.ribbonMesh.mesh.visible, false);
   assert.deepEqual(scenes, [experience.scene, experience.postScene, experience.photoFireworks.scene]);
 
   experience._renderFrame(false);
-  assert.equal(experience.treeParticles.starPoints.visible, true);
+  assert.equal(experience.glyphParticles.heartPoints.visible, true);
   experience._renderFrame();
-  assert.equal(experience.treeParticles.starPoints.visible, false);
+  assert.equal(experience.glyphParticles.heartPoints.visible, false);
   experience.photoFireworks.hasPhotos = false;
   experience.photoFireworks.scene.visible = false;
   experience._renderFrame();
-  assert.equal(experience.treeParticles.uniforms.u_treeVisible.value, true);
+  assert.equal(experience.glyphParticles.uniforms.u_glyphVisible.value, true);
   assert.equal(experience.ribbonMesh.mesh.visible, true);
-  experience.treeParticles.dispose();
+  experience.glyphParticles.dispose();
 });
 
 test('clearing the opening blessing leaves the photo countdown scheduled', () => {

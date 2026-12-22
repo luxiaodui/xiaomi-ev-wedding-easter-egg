@@ -30,6 +30,9 @@ export class SoundEngine {
     this.currentTrackIdx = 0;
     this.noteStep = 0;
     this.musicTimer = 0;
+    this.themeAudio = null;
+    this.themeAudioSource = null;
+    this.fileTrackActive = false;
     this.suspendedByPage = false;
 
     this.ctx = null;
@@ -59,7 +62,7 @@ export class SoundEngine {
       this.ctx &&
       this.ctx.state === 'running' &&
       !this.suspendedByPage &&
-      this.musicTimer
+      (this.musicTimer || this.fileTrackActive)
     );
   }
 
@@ -357,6 +360,70 @@ export class SoundEngine {
     if (!this.enabled || !this.readyToPlay || this.suspendedByPage || !this.ctx || this.ctx.state !== 'running') return;
 
     const track = this.currentTrack;
+    if (track.file) {
+      if (this._startFileTrack(track)) {
+        this._scheduleFireworkPreload();
+        this._emitChange();
+        return;
+      }
+      // 环境不支持音频元素播放时回退到合成曲目
+      this.currentTrackIdx = this._firstSynthTrackIdx();
+      this._startSynthTrack(this.currentTrack);
+      return;
+    }
+    this._startSynthTrack(track);
+  }
+
+  _firstSynthTrackIdx() {
+    const idx = WEDDING_TRACKS.findIndex((track) => Array.isArray(track.melody) && track.melody.length > 0);
+    return idx >= 0 ? idx : 0;
+  }
+
+  _startFileTrack(track) {
+    const AudioCtor = globalThis.Audio;
+    const ctx = this.ctx;
+    if (typeof AudioCtor !== 'function' || !ctx || typeof ctx.createMediaElementSource !== 'function') return false;
+
+    let audio;
+    let source;
+    try {
+      audio = new AudioCtor(track.file);
+      audio.loop = track.loop !== false;
+      audio.preload = 'auto';
+      source = ctx.createMediaElementSource(audio);
+      source.connect(this.musicGain);
+    } catch {
+      return false;
+    }
+
+    this.themeAudio = audio;
+    this.themeAudioSource = source;
+    this.fileTrackActive = true;
+
+    const fallback = () => {
+      if (this.themeAudio !== audio) return;
+      this.stopMusicPlayback();
+      if (this.enabled && this.readyToPlay && !this.suspendedByPage) {
+        this.currentTrackIdx = this._firstSynthTrackIdx();
+        this.startMusicPlayback();
+      } else {
+        this._emitChange();
+      }
+    };
+    audio.addEventListener?.('error', fallback);
+    const playResult = audio.play?.();
+    if (playResult && typeof playResult.catch === 'function') {
+      playResult.catch(() => {
+        if (this.themeAudio !== audio) return;
+        // 浏览器拦截自动播放时保持待播放状态，等待下一次用户手势重新触发
+        this.fileTrackActive = false;
+        this._emitChange();
+      });
+    }
+    return true;
+  }
+
+  _startSynthTrack(track) {
     const tick = () => {
       if (!this.enabled || this.suspendedByPage || !this.ctx || this.ctx.state !== 'running') return;
       const freq = track.melody[this.noteStep % track.melody.length];
@@ -384,6 +451,19 @@ export class SoundEngine {
     if (this.musicTimer) {
       globalThis.clearInterval(this.musicTimer);
       this.musicTimer = 0;
+    }
+    if (this.themeAudio) {
+      const audio = this.themeAudio;
+      this.themeAudio = null;
+      this.themeAudioSource = null;
+      this.fileTrackActive = false;
+      try {
+        audio.pause?.();
+      } catch {}
+      try {
+        audio.removeAttribute?.('src');
+        audio.load?.();
+      } catch {}
     }
   }
 

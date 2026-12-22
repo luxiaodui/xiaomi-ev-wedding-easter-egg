@@ -5,7 +5,7 @@ import { Experience } from '../src/scene/Experience.js';
 import { PhotoWall } from '../src/scene/PhotoWall.js';
 import { sampleFireworkImage } from '../src/scene/PhotoFireworks.js';
 import { HandController } from '../src/interaction/HandController.js';
-import { TreeParticles } from '../src/scene/TreeParticles.js';
+import { GlyphParticles } from '../src/scene/GlyphParticles.js';
 import { THEMES } from '../src/config/themes.js';
 
 function gallery() {
@@ -44,7 +44,7 @@ test('a completed fireworks show scatters the scene while a cancelled or failed 
   const show = experience.photoFireworks;
   t.after(() => {
     for (const resource of [
-      show, experience.photoWall, experience.treeParticles, experience.ribbonMesh,
+      show, experience.photoWall, experience.glyphParticles, experience.ribbonMesh,
       experience.sparkBurst, ...experience.shootingStars,
     ]) resource.dispose();
   });
@@ -80,13 +80,13 @@ test('a completed fireworks show scatters the scene while a cancelled or failed 
   assert.deepEqual(events.at(-1), [false, true]);
 });
 
-test('the star masks photos behind its body and keeps photos in front selectable', () => {
+test('the heart masks photos behind its body and keeps photos in front selectable', () => {
   const { wall, camera } = gallery();
-  const tree = new TreeParticles(Object.values(THEMES)[0]);
+  const glyph = new GlyphParticles(Object.values(THEMES)[0]);
   camera.position.y = 5.1;
   camera.lookAt(0, 5.1, 0);
   camera.updateMatrixWorld();
-  tree.update(0, 0, 360 / Math.tan(47 * Math.PI / 360), 1, 1);
+  glyph.update(0, 0, 360 / Math.tan(47 * Math.PI / 360), 1, 1);
   wall.anyOpacityVisible = true;
   wall.items.forEach((item, index) => {
     item.cardGroup.position.set(0, 5.1, index ? 2 : -2);
@@ -95,20 +95,20 @@ test('the star masks photos behind its body and keeps photos in front selectable
     item.currentOpacity = 1;
   });
   const experience = Object.assign(Object.create(Experience.prototype), {
-    photoWall: wall, treeParticles: tree, camera, canvas: { clientHeight: 720 },
-    renderW: 1280, renderH: 720, starPointLimit: 224,
+    photoWall: wall, glyphParticles: glyph, camera, canvas: { clientHeight: 720 },
+    renderW: 1280, renderH: 720, heartPointLimit: 224,
   });
-  assert.equal(tree.starDepthPoints.material.colorWrite, false);
-  assert.equal(tree.starDepthPoints.material.depthWrite, true);
+  assert.equal(glyph.heartDepthPoints.material.colorWrite, false);
+  assert.equal(glyph.heartDepthPoints.material.depthWrite, true);
   assert.equal(wall.items[0].photoMat.depthTest, true);
   assert.equal(experience.resolvePhotoAtNDC(0, 0), 'right');
   wall.items[1].cardGroup.visible = false;
   assert.equal(experience.resolvePhotoAtNDC(0, 0), null);
   assert.equal(experience.resolveHandPhotoAtNDC(0, 0), null);
-  assert.equal(tree.starBodyDepthAtNDC(camera, 0.15, 0, 1280, 720, 224), Infinity);
-  tree.update(0, 0, 360 / Math.tan(47 * Math.PI / 360), 1, 0.3);
+  assert.equal(glyph.heartDepthAtNDC(camera, 0.15, 0, 1280, 720, 224), Infinity);
+  glyph.update(0, 0, 360 / Math.tan(47 * Math.PI / 360), 1, 0.3);
   assert.equal(experience.resolvePhotoAtNDC(0, 0), 'left');
-  tree.dispose();
+  glyph.dispose();
   wall.dispose();
 });
 
@@ -157,7 +157,7 @@ test('gesture aim accepts the nearby rim but never pulls in a distant photo', ()
   });
   const experience = Object.assign(Object.create(Experience.prototype), {
     photoWall: wall, camera, canvas: { clientHeight: 720 },
-    treeParticles: { starBodyDepthAtNDC: () => Infinity },
+    glyphParticles: { heartDepthAtNDC: () => Infinity },
   });
   assert.equal(experience.resolvePhotoAtNDC(0.15, 0, 4), null);
   assert.equal(experience.resolveHandPhotoAtNDC(0.15, 0), 'right');

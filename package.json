@@ -1,7 +1,8 @@
 {
-  "name": "galaxy-christmas-tree",
+  "name": "xiaomi-ev-wedding-easter-egg",
   "private": true,
   "version": "1.0.0",
+  "description": "小米汽车婚礼彩蛋 · Xiaomi EV Wedding Easter Egg",
   "type": "module",
   "scripts": {
     "dev": "vite",

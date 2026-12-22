@@ -1,7 +1,7 @@
 # Supabase 新实例启用 · 执行清单
 
-> 用途：把 `galaxy-christmas-tree` 的分享后端，从上游作者的 Supabase 实例切换到你自己的免费实例。
-> **保持上游 900MB 配额上限不变**，不做任何逻辑改动。
+> 用途：为「小米汽车婚礼彩蛋 · Xiaomi EV Wedding Easter Egg」接入独立的 Supabase 分享后端。
+> **全站 900MB 配额上限保持不变**，仅切换分享后端实例，不改变业务逻辑。
 
 ---
 
@@ -22,7 +22,7 @@
 
 ### 1.2 免费版两个已知限制（官方文档确认）
 
-- **1 周无活动自动暂停**：项目会变成 paused，需在 dashboard 手动恢复。圣诞节期间天天玩不会触发。
+- **1 周无活动自动暂停**：项目会变成 paused，需在 dashboard 手动恢复。婚礼期间天天玩不会触发。
 - **限 2 个活跃项目**：Free plan 每个 org 最多 2 个。
 
 ---
@@ -46,7 +46,7 @@
 ### 3.1 执行数据库 SQL
 
 **你也可以自己在 SQL Editor 跑**，我准备好文件了：
-`D:\workbuddy-work\xmas\galaxy-christmas-tree\supabase\tree-share.sql`（21KB）
+`supabase/tree-share.sql`（21KB）
 
 在 Dashboard → **SQL Editor → New query** → 粘贴全文 → **Run**。
 
@@ -67,7 +67,7 @@ npx supabase link --project-ref <YOUR_REF>      # 关联项目
 npx supabase functions deploy tree-share
 ```
 
-**然后必须关闭 JWT 校验**（上游 README 第 4 步明确要求）：
+**然后必须关闭 JWT 校验**（校验逻辑在函数内部完成）：
 Dashboard → Edge Functions → `tree-share` → 详情 → **Verify JWT with legacy secret → 关闭**
 
 > 原因：前端用 publishable key + 匿名浏览器凭证调用，函数内部自行按 `tree_shares` 表权限校验，不走标准 JWT。
@@ -87,7 +87,7 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_<...>';
 
 ---
 
-## 阶段四：核对清单（全部保持上游原样，不改）
+## 阶段四：核对清单（保持既有实现，不改）
 
 | 常量 | 位置 | 值 | 状态 |
 |---|---|---|---|
@@ -107,8 +107,8 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_<...>';
 |---|---|
 | 900MB vs 免费版 1GB | 用户照片累计到 900MB 时新分享会被拒（提示「全站分享空间达到 900MB 上限」）。个人体验场景够用 |
 | SQL 执行失败 | 全是 `create table if not exists` / `insert ... on conflict`，可重复执行，不会破坏已有数据 |
-| 回滚方式 | 前端 `src/config/supabase.js` 改回上游 URL + key 即可切回作者实例，无需重新部署后端 |
-| 数据隔离 | 照片存你的桶，元数据存你的表，作者实例的数据完全不受影响 |
+| 回滚方式 | 前端 `src/config/supabase.js` 改回旧实例的 URL + key 即可回退，无需重新部署后端 |
+| 数据隔离 | 照片存独立私有桶，元数据存独立表，与其他项目数据互不影响 |
 
 ---
 
